@@ -13,6 +13,10 @@
 2. Claude Code'a verilen başlangıç prompt'undan: *"Önce .gitignore'u kur ve gerçek CSV'lerin, case PDF'inin ve .env'nin
    yok sayıldığını doğrula. Ancak ondan sonra … public GitHub reposunu oluşturup push'la. … AI_USAGE.md'ye hataları
    olduğu anda kaydet. Çalıştırmadığın hiçbir şeye 'çalışıyor' deme."*
+3. Özel ölçümlerin public repoya girmemesi için: *"claude md yi bence ekleme sen kendin için claude2.md tarzında bir dosya oluştur … public
+   repoda olmaması gereken verileri vs de alabilirsin. sonrasında claude.md den çıkartıp öyle pushlarız diğer dosyayı da gitignore a yazarız"*
+4. Çalışma şeklini değiştiren: *"bundan sonrasında her faz için bir oturumla gidelim"*. Her fazın sonunda sonraki oturum için commit
+   edilmeyen bir devir notu yazıldı; sonraki faz *"oturum devrini oku ve Faz 4'ü yap"* ile başladı.
 
 ## 3. AI'ın yanlış, eksik veya riskli önerileri
 
@@ -39,6 +43,8 @@
 - Gerçek CSV'ler sistemden uçtan uca geçirildi; toplamlar, uyarı sayıları ve WAC, `data/reference.json` ile birebir tuttu.
 - Arayüz gerçek Chrome'da sürüldü: giriş, yükleme, sync, sayfalama, bozuk dosya, doğrulama, profil. Ekran görüntülerine bakıldı.
 - 200 MB iddiası varsayılmadı, 512 MB sınırlı konteynerde ölçüldü.
+- Repo boş bir klasöre klonlandı, önbelleksiz derlendi ve `.env` olmadan açıldı. README'deki curl, test ve ölçüm komutları orada çalıştırıldı;
+  `make up-llm` ve `make eval-llm` bir önceki fazda ayrı bir ortamda denendi.
 - LLM eşlemesi testlerde mock'landı, ayrıca dört gerçek yerel modelle ve elle etiketlenmiş 44 değerle ölçüldü.
 - İzolasyon ve sözleşme testleri gerçek Postgres'e karşı çalışıyor.
 - `[KULLANICI: elle incelediğin yerler ve bulduğun sorunlar]`
