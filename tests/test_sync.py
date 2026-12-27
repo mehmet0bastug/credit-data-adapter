@@ -1,6 +1,7 @@
 """Failure paths of the sync: whatever goes wrong, the active version stays."""
 
 import threading
+from decimal import Decimal
 
 import psycopg
 import pytest
@@ -51,6 +52,11 @@ def test_unchanged_version_is_no_change(loaded):
         (lambda c, p: ([c[0] | {"loan_status_code": "KPL"}] + c[1:], p), {"UNKNOWN_CATEGORY": 1}),
         (lambda c, p: ([c[0] | {"final_maturity_date": "20200101"}] + c[1:], p), {"MATURITY_BEFORE_START": 1}),
         (lambda c, p: ([c[0] | {"original_loan_amount": "12,3,4"}] + c[1:], p), {"INVALID_NUMBER": 1}),
+        (lambda c, p: ([c[0] | {"original_loan_amount": "28.370"}] + c[1:], p), {"AMBIGUOUS_NUMBER": 1}),
+        (lambda c, p: ([c[0] | {"original_loan_amount": "28,370"}] + c[1:], p), {"AMBIGUOUS_NUMBER": 1}),
+        (lambda c, p: ([c[0] | {"days_past_due": "1.000"}] + c[1:], p), {"AMBIGUOUS_NUMBER": 1}),
+        (lambda c, p: ([c[0] | {"nominal_interest_rate": "1.850 bps"}] + c[1:], p), {"AMBIGUOUS_NUMBER": 1}),
+        (lambda c, p: (c, [p[0] | {"installment_amount": "2.500"}] + p[1:]), {"AMBIGUOUS_NUMBER": 1}),
         (lambda c, p: ([c[0] | {"nominal_interest_rate": "-5"}] + c[1:], p), {"OUT_OF_RANGE": 1}),
         (lambda c, p: ([c[0] | {"customer_id": " "}] + c[1:], p), {"REQUIRED_EMPTY": 1}),
         (lambda c, p: ([{k: v for k, v in row.items() if k != "customer_id"} for row in c], p), {"MISSING_COLUMN": 1}),
@@ -90,6 +96,21 @@ def test_dirty_but_correctable_values_are_normalized(stack):
     assert [row["loan_status_code"] for row in rows] == ["CLOSED", "ACTIVE", "ACTIVE"]
     assert rows[1]["insurance_included"] is False
     assert rows[2]["original_loan_amount"] == "1234567.5"
+
+
+def test_unambiguous_separators_still_load(stack):
+    credits, payments = portfolio("COMMERCIAL", 6)
+    amounts = ["0.185", "785.08", "1.234,56", "1,234.56", "28370.125", "1.234.567"]
+    for credit, amount in zip(credits, amounts, strict=True):
+        credit["original_loan_amount"] = amount
+    credits[0]["default_probability"] = "1.000"  # a probability has no thousands, so nothing is ambiguous
+    stack.upload("BANK001", "COMMERCIAL", credits, payments)
+    assert stack.sync(loan_type="COMMERCIAL")["error_count"] == 0
+    rows = stack.rows(loan_type="COMMERCIAL")
+    assert [Decimal(row["original_loan_amount"]) for row in rows] == [
+        Decimal(value) for value in ("0.185", "785.08", "1234.56", "1234.56", "28370.125", "1234567")
+    ]
+    assert Decimal(rows[0]["default_probability"]) == 1
 
 
 def test_text_survives_the_copy_format(stack):

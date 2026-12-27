@@ -1,6 +1,6 @@
 //! Rates become decimal fractions: 18.5% = 0.185.
 
-use crate::number::parse_decimal;
+use crate::number::{NumberError, parse_amount, parse_decimal};
 use rust_decimal::Decimal;
 
 #[derive(Debug, PartialEq)]
@@ -10,30 +10,29 @@ pub struct Rate {
     pub assumed_fraction: bool,
 }
 
-pub fn parse_rate(value: &str) -> Option<Rate> {
-    let explicit = |number: &str, scale: u32| {
-        let value = shift(parse_decimal(number.trim())?, scale)?;
-        Some(Rate { value, assumed_fraction: false })
-    };
+pub fn parse_rate(value: &str) -> Result<Rate, NumberError> {
+    let explicit = |number: Decimal, scale: u32| Ok(Rate { value: shift(number, scale)?, assumed_fraction: false });
+    let decimal = |number: &str| parse_decimal(number.trim()).ok_or(NumberError::Invalid);
     let lower = value.to_ascii_lowercase();
     if let Some(number) = lower.strip_suffix("bps") {
-        return explicit(number, 4);
+        // Basis points reach the thousands: "1.850 bps" is 18.5% or 0.0185%.
+        return explicit(parse_amount(number.trim())?, 4);
     }
     if let Some(number) = lower.strip_suffix('%').or_else(|| lower.strip_prefix('%')) {
-        return explicit(number, 2);
+        return explicit(decimal(number)?, 2);
     }
     // No unit: from 1 upwards it is percentage points, between 0 and 1 it is already a fraction.
-    let number = parse_decimal(value)?;
+    let number = decimal(value)?;
     if number > Decimal::ZERO && number < Decimal::ONE {
-        return Some(Rate { value: number, assumed_fraction: true });
+        return Ok(Rate { value: number, assumed_fraction: true });
     }
-    Some(Rate { value: shift(number, 2)?, assumed_fraction: false })
+    explicit(number, 2)
 }
 
 /// Exact division by 10^places.
-fn shift(mut number: Decimal, places: u32) -> Option<Decimal> {
-    number.set_scale(number.scale() + places).ok()?;
-    Some(number.normalize())
+fn shift(mut number: Decimal, places: u32) -> Result<Decimal, NumberError> {
+    number.set_scale(number.scale() + places).map_err(|_| NumberError::Invalid)?;
+    Ok(number.normalize())
 }
 
 #[cfg(test)]
@@ -48,6 +47,10 @@ mod tests {
             ("18,5 %", "0.185", false),
             ("1850 bps", "0.185", false),
             ("1850BPS", "0.185", false),
+            ("1.850,5 bps", "0.18505", false),
+            ("0.125 bps", "0.0000125", false),
+            ("18.500%", "0.185", false),
+            ("18.500", "0.185", false),
             ("18.5", "0.185", false),
             ("0.185", "0.185", true),
             ("0,185", "0.185", true),
@@ -61,14 +64,17 @@ mod tests {
         ] {
             let rate = parse_rate(input);
             let got = rate.as_ref().map(|r| (r.value.to_string(), r.assumed_fraction));
-            assert_eq!(got, Some((expected.to_owned(), assumed)), "{input}");
+            assert_eq!(got, Ok((expected.to_owned(), assumed)), "{input}");
         }
     }
 
     #[test]
     fn rejects_garbage() {
         for input in ["", "%", "bps", "%5%", "18.5 pct", "18.5%%", "abc", "1850 bps%"] {
-            assert_eq!(parse_rate(input), None, "{input}");
+            assert_eq!(parse_rate(input), Err(NumberError::Invalid), "{input}");
+        }
+        for input in ["1.850 bps", "1,850bps"] {
+            assert_eq!(parse_rate(input), Err(NumberError::Ambiguous), "{input}");
         }
     }
 }

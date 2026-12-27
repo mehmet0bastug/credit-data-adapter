@@ -4,7 +4,7 @@ use crate::category::fold;
 use crate::contract::{Column, Kind};
 use crate::date::{Date, parse_date};
 use crate::issues::Code;
-use crate::number::parse_decimal;
+use crate::number::{NumberError, parse_amount, parse_decimal};
 use crate::rate::parse_rate;
 use rust_decimal::Decimal;
 
@@ -73,11 +73,16 @@ pub fn normalize(column: &Column, raw: &str) -> (Value, Option<(Code, String)>) 
             }
             rate.value
         }),
-        Kind::Integer => parse_decimal(raw).filter(Decimal::is_integer),
-        Kind::Money | Kind::Fraction => parse_decimal(raw),
+        Kind::Integer => parse_amount(raw).and_then(|n| if n.is_integer() { Ok(n) } else { Err(NumberError::Invalid) }),
+        Kind::Money => parse_amount(raw),
+        Kind::Fraction => parse_decimal(raw).ok_or(NumberError::Invalid),
     };
-    let Some(number) = number else {
-        return fail(Code::InvalidNumber, "bu kolon için geçerli bir sayı değil");
+    let number = match number {
+        Ok(number) => number,
+        Err(NumberError::Invalid) => return fail(Code::InvalidNumber, "bu kolon için geçerli bir sayı değil"),
+        Err(NumberError::Ambiguous) => {
+            return fail(Code::AmbiguousNumber, "ayraç binlik mi ondalık mı belli değil (28370 veya 28.37 gibi yazın)");
+        }
     };
     if column.min.is_some_and(|min| number < min) || column.max.is_some_and(|max| number > max) {
         return fail(Code::OutOfRange, "değer izin verilen aralığın dışında");
@@ -105,12 +110,19 @@ mod tests {
         let text = "name='t'\ntype='text'\nrequired=false\nmax_length=3";
         let rate = "name='r'\ntype='rate_percent'\nrequired=true\nmin=0\nmax=1";
         let cat = "name='c'\ntype='category'\nrequired=true";
+        let money = "name='m'\ntype='money'\nrequired=true\nmin=0";
+        let fraction = "name='f'\ntype='fraction'\nrequired=true\nmin=0\nmax=1";
         for (definition, raw, expected) in [
             (int, "12", None),
             (int, "12.0", None),
             (int, "", Some(Code::RequiredEmpty)),
             (int, "   ", Some(Code::RequiredEmpty)),
             (int, "1.5", Some(Code::InvalidNumber)),
+            (int, "1.000", Some(Code::AmbiguousNumber)),
+            (money, "28.370", Some(Code::AmbiguousNumber)),
+            (money, "28,37", None),
+            (fraction, "1.000", None),
+            (rate, "1.850 bps", Some(Code::AmbiguousNumber)),
             (int, "0", Some(Code::OutOfRange)),
             (int, "13", Some(Code::OutOfRange)),
             (text, "", None),

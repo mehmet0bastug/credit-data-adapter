@@ -22,6 +22,7 @@ pub enum Code {
     RequiredEmpty,
     InvalidDate,
     InvalidNumber,
+    AmbiguousNumber,
     OutOfRange,
     UnknownCategory,
     DuplicateLoan,
