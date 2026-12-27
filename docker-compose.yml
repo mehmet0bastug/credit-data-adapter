@@ -53,6 +53,11 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  web:
+    build: { context: ., dockerfile: docker/frontend.Dockerfile }
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:80"]
+    depends_on: [api]
+
   bank:
     build: { context: ., dockerfile: docker/bank.Dockerfile }
     environment:
