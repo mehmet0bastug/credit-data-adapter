@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up API keys of the test suite, see tests/conftest.py"
+regexTarget = "secret"
+regexes = ['''^test-api-BANK\d{2,3}$''']

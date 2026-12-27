@@ -137,8 +137,9 @@ services:
       context: .
       dockerfile: docker/python.Dockerfile
       args: { UV_GROUPS: "--group dev" }
-    command: pytest -q -p no:cacheprovider
+    command: pytest -q -p no:cacheprovider --cov
     environment:
+      COVERAGE_FILE: /tmp/.coverage # /app is read-only for this user
       <<: *db-env
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo-postgres}
       LOADER_PASSWORD: ${LOADER_PASSWORD:-demo-loader}

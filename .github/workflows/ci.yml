@@ -36,4 +36,50 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make test
+      - run: make test # prints the coverage report
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      # As a new user would start it: no .env, no data/. The test itself waits for the banks to fill.
+      - run: test ! -e .env && test ! -e data && docker compose up --build --detach
+      - run: npm ci
+        working-directory: tests/e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: tests/e2e
+      - run: npm test
+        working-directory: tests/e2e
+      - if: failure()
+        run: docker compose ps --all > compose-ps.txt; docker compose logs --no-color --timestamps > compose.log
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-failure
+          path: |
+            compose-ps.txt
+            compose.log
+            tests/e2e/test-results/
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # the whole history, not only the last commit
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: gitleaks
+        if: always()
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --verbose
+      - name: pip-audit
+        if: always()
+        run: |
+          uv export --quiet --locked --all-groups --no-emit-package rust-core --format requirements-txt --output-file "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit@2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" --disable-pip --require-hashes
+      - name: npm audit
+        if: always()
+        run: npm audit --prefix frontend && npm audit --prefix tests/e2e

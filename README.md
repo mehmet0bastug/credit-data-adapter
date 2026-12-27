@@ -1,5 +1,7 @@
 # Finansal Veri Entegrasyon Adaptörü
 
+[![ci](https://github.com/mehmet0bastug/credit-data-adapter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mehmet0bastug/credit-data-adapter/actions/workflows/ci.yml)
+
 Üç bankanın (BANK001, BANK002, BANK003) kredi portföyünü harici bir servisten çeken, normalize eden, doğrulayan ve
 PostgreSQL'deki warehouse şemasına atomik olarak yazan çok kiracılı sistem.
 
@@ -41,7 +43,11 @@ curl -H "$KEY" "localhost:8000/api/sync?tenant_id=BANK001&loan_type=RETAIL"
 | Profil | Alan başına istatistikler ve boş oranı |
 | AI eşlemeleri | Dil modeline sorulan kaynak değerler, atanan kod, model ve zaman |
 
-Son sürüm reddedildiyse her sekmede "v5 reddedildi, v4 gösteriliyor" uyarısı çıkar.
+Son sürüm reddedildiyse her sekmede "v5 reddedildi, v4 gösteriliyor" uyarısı çıkar. Ekran görüntüleri sentetik veriyle alındı.
+
+![Genel bakış: bakiye, WAC, WAM ve portföy grafikleri](docs/images/overview.png)
+
+![Doğrulama: reddedilen sürümün hataları, satır ve ham değerleriyle](docs/images/validation.png)
 
 ## API
 
@@ -98,7 +104,16 @@ make test
 
 Testler gerçek Postgres'e karşı, demo verisinden ayrı `credit_test_*` veritabanlarında çalışır; bunlar her çalıştırmada
 silinip yeniden kurulur. Case'in dört senaryosu `tests/test_case_scenarios.py` içindedir. Gerçek dosyalarla yapılan
-referans testi, dosyalar repoda olmadığı için temiz klonda atlanır.
+referans testi, dosyalar repoda olmadığı için temiz klonda atlanır. Komut sonunda coverage raporu da yazılır; eşik yoktur.
+
+Tarayıcı testi, sentetik demo verisiyle yeni açılmış bir ortam bekler (`docker compose up`, `data/raw/` yokken) ve Node ister:
+
+```bash
+cd tests/e2e && npm ci && npx playwright install chromium && npm test
+```
+
+CI her PR'da bunların hepsini, ayrıca lint, gitleaks (tüm git geçmişi), `pip-audit` ve `npm audit` çalıştırır. Tarayıcı testi kırılırsa
+konteyner logları ve ekran görüntüsü `e2e-failure` adıyla saklanır.
 
 ## Büyük dosya ölçümü
 

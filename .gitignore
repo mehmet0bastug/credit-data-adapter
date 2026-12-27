@@ -43,3 +43,7 @@ dist/
 .vscode/
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Browser tests
+test-results/
+playwright-report/
