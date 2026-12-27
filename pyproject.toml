@@ -12,7 +12,7 @@ dependencies = [
 
 [dependency-groups]
 bank = ["fastapi", "python-multipart", "uvicorn"]
-dev = ["pytest", "pytest-xdist", "ruff", { include-group = "bank" }]
+dev = ["pytest", "pytest-cov", "pytest-xdist", "ruff", { include-group = "bank" }]
 
 [tool.uv.sources]
 rust-core = { path = "adapter/rust_core" }
@@ -30,3 +30,11 @@ select = ["E", "F", "I", "B", "UP", "S608"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-n 4 --dist worksteal"
+
+[tool.coverage.run]
+source = ["adapter", "api", "external_bank"]
+omit = ["*/migrations/*"]
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true
