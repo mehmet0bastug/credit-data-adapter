@@ -1,0 +1,71 @@
+# Demo defaults only: every value below can be overridden from the environment or .env.
+x-db-env: &db-env
+  DB_HOST: db
+  DB_PORT: 5432  # inside the network; DB_PORT in .env is the port on the host
+  DB_NAME: credit
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-demo-only-secret-key}
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: credit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo-postgres}
+      LOADER_PASSWORD: ${LOADER_PASSWORD:-demo-loader}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:-demo-api}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/db/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ./docker/db/schemas.sql:/bootstrap/schemas.sql:ro
+    ports: ["127.0.0.1:${DB_PORT:-55432}:5432"]
+    healthcheck:
+      # TCP, not the socket: the init phase only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d credit"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: { context: ., dockerfile: docker/python.Dockerfile }
+    image: credit-data-adapter-python
+    command: python -m api.manage migrate --noinput
+    environment:
+      <<: *db-env
+      DB_USER: loader
+      DB_PASSWORD: ${LOADER_PASSWORD:-demo-loader}
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    image: credit-data-adapter-python
+    build: { context: ., dockerfile: docker/python.Dockerfile }
+    command: gunicorn api.config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 4
+    environment:
+      <<: *db-env
+      DB_USER: api_user
+      DB_PASSWORD: ${API_DB_PASSWORD:-demo-api}
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+      args: { UV_GROUPS: "--group dev" }
+    command: pytest -q -p no:cacheprovider
+    environment:
+      <<: *db-env
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo-postgres}
+      LOADER_PASSWORD: ${LOADER_PASSWORD:-demo-loader}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:-demo-api}
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./docker/db:/app/docker/db:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:
