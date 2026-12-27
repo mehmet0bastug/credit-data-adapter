@@ -54,6 +54,7 @@ pub struct Issue {
     pub line: Option<u64>,
     pub column: Option<String>,
     pub raw_value: Option<String>,
+    /// Shown to bank staff in the web app, therefore in Turkish. Code is what programs should use.
     pub message: String,
 }
 

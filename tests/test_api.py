@@ -27,6 +27,10 @@ def test_every_route_except_healthz_needs_a_key(stack):
     assert stack.request("GET", "/api/unknown", tenant=None).status_code == 401
 
 
+def test_key_decides_the_tenant(stack):
+    assert stack.request("GET", "/api/me", "BANK003").json() == {"tenant_id": "BANK003"}
+
+
 def test_wrong_key_is_rejected(stack):
     import httpx
 

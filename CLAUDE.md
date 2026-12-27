@@ -11,7 +11,7 @@ Gerçek veriye ait ölçümler ve çalışma notları bu repoda değil, commit e
 
 ## 1. Çalışma şekli
 
-**Git.** Faz başına bir branch ve bir PR; merge commit ile birleştirilir, squash ve force-push yok. Commit'ler küçük ve tek
+**Git.** Faz başına bir branch ve bir PR, hedefi her zaman `main`; merge commit ile birleştirilir, squash ve force-push yok. Commit'ler küçük ve tek
 başına çalışır olsun. PR açıklaması: ne, neden, nasıl test edildi, kapsam dışı ne kaldı.
 
 **Dil.** Dokümanlar ve arayüz Türkçe; kod, yorum, commit ve hata kodları İngilizce.

@@ -45,6 +45,11 @@ def _plain(value):
     raise TypeError(type(value).__name__)
 
 
+def me(request):
+    """Lets the web app show which bank a key belongs to."""
+    return reply({"tenant_id": request.tenant})
+
+
 def start_sync(request):
     scope = http.scope(request, http.json_body(request))
     params = [scope.tenant, scope.loan_type]

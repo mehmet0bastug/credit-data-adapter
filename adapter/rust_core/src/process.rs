@@ -75,7 +75,7 @@ pub fn process(request: &Request) -> Result<Report, String> {
         {
             let raw = maturity.to_string();
             issues.add(Code::MaturityBeforeStart, At::cell("credits", line, "final_maturity_date", Some(&raw)), || {
-                format!("maturity is before the loan start date {start}")
+                format!("vade, kredinin başlangıç tarihinden ({start}) önce")
             });
         }
         if let (Some(total), Some(outstanding), Some(paid)) = (number(total), number(outstanding), number(paid)) {
@@ -83,7 +83,7 @@ pub fn process(request: &Request) -> Result<Report, String> {
             let at_total = At::cell("credits", line, "total_installment_count", Some(&raw));
             if total != outstanding + paid {
                 issues.add(Code::InstallmentCountMismatch, at_total, || {
-                    format!("total {total} is not outstanding {outstanding} + paid {paid}")
+                    format!("toplam {total}, kalan {outstanding} + ödenen {paid} değerine eşit değil")
                 });
             }
             if outstanding > total {
@@ -91,11 +91,11 @@ pub fn process(request: &Request) -> Result<Report, String> {
                 issues.add(
                     Code::OutstandingGtTotal,
                     At::cell("credits", line, "outstanding_installment_count", Some(&raw)),
-                    || format!("outstanding {outstanding} is more than total {total}"),
+                    || format!("kalan {outstanding}, toplam {total} değerinden fazla"),
                 );
             }
             if total.is_zero() {
-                issues.add(Code::ZeroTotalInstallments, at_total, || "total installment count is 0".to_owned());
+                issues.add(Code::ZeroTotalInstallments, at_total, || "toplam taksit sayısı 0".to_owned());
             }
         }
         if let (Some(original), Some(balance)) = (number(original), number(balance))
@@ -105,14 +105,14 @@ pub fn process(request: &Request) -> Result<Report, String> {
             issues.add(
                 Code::BalanceGtOriginal,
                 At::cell("credits", line, "outstanding_principal_balance", Some(&raw)),
-                || format!("balance {balance} is more than the original amount {original}"),
+                || format!("kalan bakiye {balance}, ilk tutar {original} değerinden fazla"),
             );
         }
         // Rows with bad fields are indexed too; otherwise their payments would look like orphans.
         if let Some(key) = row.get(loan).and_then(Value::text) {
             if index.contains_key(key) {
                 let at = At::cell("credits", line, "loan_account_number", Some(key));
-                issues.add(Code::DuplicateLoan, at, || "loan number appears more than once".to_owned());
+                issues.add(Code::DuplicateLoan, at, || "kredi numarası birden fazla kez geçiyor".to_owned());
             } else {
                 index.insert(key.into(), credits.len() as u32);
                 credits.push(Credit { line, total: number(total), paid: number(paid), plan_rows: 0, closed_rows: 0 });
@@ -135,7 +135,7 @@ pub fn process(request: &Request) -> Result<Report, String> {
             issues.add(
                 Code::ActiveWithZeroPrincipal,
                 At::cell("payments", line, "remaining_principal", Some("0")),
-                || "installment is ACTIVE but no principal remains".to_owned(),
+                || "taksit açık ama kalan anapara 0".to_owned(),
             );
         }
         let Some(key) = row.get(loan).and_then(Value::text).filter(|_| credit_scan.usable) else {
@@ -144,7 +144,7 @@ pub fn process(request: &Request) -> Result<Report, String> {
         let found = index.get(key).copied();
         let Some((position, credit)) = found.and_then(|p| credits.get_mut(p as usize).map(|credit| (p, credit))) else {
             issues.add(Code::OrphanPayment, At::cell("payments", line, "loan_account_number", Some(key)), || {
-                "payment belongs to no credit in this version".to_owned()
+                "ödeme bu sürümdeki hiçbir krediye ait değil".to_owned()
             });
             return;
         };
@@ -156,7 +156,7 @@ pub fn process(request: &Request) -> Result<Report, String> {
             issues.add(
                 Code::DuplicateInstallment,
                 At::cell("payments", line, "installment_number", Some(&raw)),
-                || "this installment of the loan appears more than once".to_owned(),
+                || "kredinin bu taksiti birden fazla kez geçiyor".to_owned(),
             );
         }
     })?;
@@ -179,21 +179,21 @@ pub fn process(request: &Request) -> Result<Report, String> {
 fn check_plan(credit: &Credit, issues: &mut Issues) {
     let at = At { dataset: "credits", line: Some(credit.line), column: None, raw: None };
     if credit.plan_rows == 0 {
-        issues.add(Code::CreditWithoutPlan, at, || "credit has no row in the payment plan".to_owned());
+        issues.add(Code::CreditWithoutPlan, at, || "kredinin ödeme planında satırı yok".to_owned());
         return;
     }
     if let Some(total) = credit.total.filter(|&total| total != Decimal::from(credit.plan_rows)) {
         let raw = total.to_string();
         let at = At { column: Some("total_installment_count"), raw: Some(&raw), ..at };
         issues.add(Code::PlanRowsMismatch, at, || {
-            format!("payment plan has {} rows, total installment count is {total}", credit.plan_rows)
+            format!("ödeme planında {} satır var, toplam taksit sayısı {total}", credit.plan_rows)
         });
     }
     if let Some(paid) = credit.paid.filter(|&paid| paid != Decimal::from(credit.closed_rows)) {
         let raw = paid.to_string();
         let at = At { column: Some("paid_installment_count"), raw: Some(&raw), ..at };
         issues.add(Code::PaidCountMismatch, at, || {
-            format!("payment plan has {} CLOSED rows, paid installment count is {paid}", credit.closed_rows)
+            format!("ödeme planında {} kapalı satır var, ödenen taksit sayısı {paid}", credit.closed_rows)
         });
     }
 }
