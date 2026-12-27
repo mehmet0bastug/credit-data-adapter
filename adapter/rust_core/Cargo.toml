@@ -1,0 +1,31 @@
+[package]
+name = "rust_core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "rust_core"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["python"]
+# Off for `cargo test`, so the tests need no Python at all.
+python = ["dep:pyo3"]
+
+[dependencies]
+pyo3 = { version = "0.30", optional = true }
+rust_decimal = { version = "1.43", default-features = false, features = ["std", "serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+unicode-normalization = "0.1"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+
+[profile.release]
+lto = "thin"

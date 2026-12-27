@@ -7,16 +7,21 @@ dependencies = [
   "gunicorn",
   "httpx",
   "psycopg[binary]",
+  "rust-core",
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+bank = ["fastapi", "python-multipart", "uvicorn"]
+dev = ["pytest", "pytest-xdist", "ruff", { include-group = "bank" }]
+
+[tool.uv.sources]
+rust-core = { path = "adapter/rust_core" }
 
 [tool.uv]
 package = false
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S608"]
@@ -24,3 +29,4 @@ select = ["E", "F", "I", "B", "UP", "S608"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "-n 4 --dist worksteal"

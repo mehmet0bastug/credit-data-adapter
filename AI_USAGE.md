@@ -22,11 +22,15 @@
 | Faz 0 | `CLAUDE.md`: açık filtre kilit sorununu çözer | Postgres 18.7 denemesi: generic plan kullanan prepared statement, açık filtreye rağmen diğer bankanın kilidinde bekledi | API'de sunucu tarafı prepared statement kullanılmayacak |
 | Faz 0 | `CLAUDE.md`: tenant taşıyan bütün `ops` tabloları RLS altında, key çözümleme `SECURITY DEFINER` ile | Şema yazılırken: `FORCE RLS` fonksiyonun sahibine de uygulanır, tenant bilinmeden hiçbir key bulunamazdı | `ops.api_keys` RLS dışında, ama `api_user`'ın tabloda yetkisi yok; testle sabitlendi |
 | Faz 0 | Test ayarı host portunu (55432) varsaydı | Testler yerelde geçti, `make test` ile konteynerde bağlanamadı | Compose ağı için `DB_PORT` açıkça 5432 verildi |
+| Faz 1 | Eşzamanlı sync testi: 8 istek tek iş üretmeli | Test geçti ama pytest uyarısı bazı isteklerin bağlantısının koptuğunu gösterdi; test sunucusunun kuyruğu 5'ti, yani iddia edilen eşzamanlılık denenmemişti | Kuyruk büyütüldü, test artık 8 yanıtın hepsini şart koşuyor |
+| Faz 1 | README taslağında 200 MB ölçümünün tam satır sayıları | Push öncesi tarama: sayılar gerçek satır sayısının tam katıydı, özel tutulması gereken sayı bölünerek bulunabilirdi | Push'lanmadan yuvarlandı |
 
 ## 4. Doğrulama
 
 - `CLAUDE.md`'deki referans toplamlar, uyarı sayıları ve banka dağılımı, projeden bağımsız ikinci bir betikle (yalnızca Python
   standart kütüphanesi, `Decimal`) gerçek CSV'lerden yeniden hesaplandı; hepsi eşit çıktı.
+- Gerçek CSV'ler sistemden uçtan uca geçirildi; toplamlar, uyarı sayıları ve WAC, `data/reference.json` ile birebir tuttu.
+- 200 MB iddiası varsayılmadı, 512 MB sınırlı konteynerde ölçüldü.
 - İzolasyon ve sözleşme testleri gerçek Postgres'e karşı çalışıyor.
 - `[KULLANICI: elle incelediğin yerler ve bulduğun sorunlar]`
 
