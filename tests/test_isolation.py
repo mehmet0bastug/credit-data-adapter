@@ -13,9 +13,7 @@ def set_tenant(conn, tenant):
 
 
 def queue(conn, tenant):
-    conn.execute(
-        "INSERT INTO ops.sync_runs (tenant_id, loan_type, trigger) VALUES (%s, 'RETAIL', 'manual')", [tenant]
-    )
+    conn.execute("INSERT INTO ops.sync_runs (tenant_id, loan_type, trigger) VALUES (%s, 'RETAIL', 'manual')", [tenant])
 
 
 def test_every_tenant_table_forces_rls(loader):
