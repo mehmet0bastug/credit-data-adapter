@@ -3,6 +3,7 @@ import { ApiError, type LoanType, request, scoped, type Session, type SyncList }
 import { Choice, Failure } from "./components";
 import { LOAN_TYPES } from "./labels";
 import { Data } from "./pages/Data";
+import { Mappings } from "./pages/Mappings";
 import { Overview } from "./pages/Overview";
 import { Profile } from "./pages/Profile";
 import { Upload } from "./pages/Upload";
@@ -14,6 +15,7 @@ const TABS = {
   veri: "Veri",
   dogrulama: "Doğrulama",
   profil: "Profil",
+  ai: "AI eşlemeleri",
 };
 type Tab = keyof typeof TABS;
 const STORAGE = "session"; // sessionStorage: gone when the browser tab is closed
@@ -116,6 +118,7 @@ function Workspace({ session, logout }: { session: Session; logout: () => void }
               <Validation scope={scope} syncs={syncs} syncId={report} showLatest={() => setReport(null)} />
             )}
             {tab === "profil" && <Profile scope={scope} syncs={syncs} />}
+            {tab === "ai" && <Mappings scope={scope} syncs={syncs} />}
           </div>
         )}
       </main>
