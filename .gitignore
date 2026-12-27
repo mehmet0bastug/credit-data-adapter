@@ -1,0 +1,45 @@
+# Real bank data and case files: never publish
+/data/
+*.csv
+*.pdf
+*.docx
+!/tests/fixtures/**/*.csv
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Rust
+target/
+*.so
+*.pyd
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Runtime files
+*.log
+*.ndjson
+/tmp/
+
+# OS, editor, local agent settings
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+CLAUDE.local.md
