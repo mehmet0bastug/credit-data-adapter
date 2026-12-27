@@ -322,8 +322,8 @@ harici servise çıkmaz ve `make test` ile çalışır.
 Eşzamanlılık testleri `sleep`'e dayanmasın. **Testi geçirmek için testi veya referans sayıyı gevşetme**; önce hangisinin
 yanlış olduğunu bul ve yaz.
 
-**CI** (tek GitHub Actions dosyası): ruff, `cargo fmt`/`clippy -D warnings`/`cargo test`, pytest, frontend build.
-Coverage eşiği koyma.
+**CI** (tek GitHub Actions dosyası): ruff, `cargo fmt`/`clippy -D warnings`/`cargo test`, pytest (coverage raporuyla), frontend build,
+tarayıcı testi (`tests/e2e`), gitleaks, pip-audit, npm audit. Coverage eşiği koyma.
 
 ---
 
