@@ -9,7 +9,9 @@
 
 ## 2. En önemli prompt'lar
 
-1. `[KULLANICI: kodlamadan önceki sohbetten, CLAUDE.md'yi ortaya çıkaran 1–2 prompt]`
+1. Kodlamadan önceki sohbetten, sırayla: *"ilk olarak case i anlamanı istiyorum"*, ardından dört CSV'yi verip *"sen
+   bunları da anla"*, en son önceki bir projemin karar notlarını örnek vererek *"güzel bir claude md dosyası istiyorum bu
+   case için özel. detay düşünülecek bir şey istiyorum"*. Kurallar, gerçek veri ölçüldükten sonra yazıldı.
 2. Claude Code'a verilen başlangıç prompt'undan: *"Önce .gitignore'u kur ve gerçek CSV'lerin, case PDF'inin ve .env'nin
    yok sayıldığını doğrula. Ancak ondan sonra … public GitHub reposunu oluşturup push'la. … AI_USAGE.md'ye hataları
    olduğu anda kaydet. Çalıştırmadığın hiçbir şeye 'çalışıyor' deme."*
@@ -48,8 +50,19 @@
   `make up-llm` ve `make eval-llm` bir önceki fazda ayrı bir ortamda denendi.
 - LLM eşlemesi testlerde mock'landı, ayrıca dört gerçek yerel modelle ve elle etiketlenmiş 44 değerle ölçüldü.
 - İzolasyon ve sözleşme testleri gerçek Postgres'e karşı çalışıyor.
-- `[KULLANICI: elle incelediğin yerler ve bulduğun sorunlar]`
+- Teslimden önce repoyu, kodu yazan oturumlardan bağımsız bir Claude sohbetinde inceletmeyi istedim. Repo orada klonlandı,
+  testler ve gerçek CSV'ler yeniden çalıştırıldı, Rust çekirdeğine yaklaşık 55 bin rastgele bozuk girdi verildi (betik
+  repoda değil); çökme olmadı. Mevcut testlerin doğru saydığı `28.370` hatası bu incelemede bulundu.
 
 ## 5. AI kullanılmayan yerler
 
-`[KULLANICI: bilinçli olarak AI kullanmadığın kısımlar ve nedeni; yoksa "yok" yaz]`
+Kod, test ve doküman yazımında bilinçli olarak AI dışında tuttuğum bir kısım yok. AI'a bırakmadığım, yönlendirme ve
+son karardı:
+
+- **Çalışma yöntemi:** Önceki bir projemde kullandığım kural ve karar dosyalarını temel aldım. Kod istemeden önce case'in
+  ve gerçek verinin analiz edilmesini istedim, çünkü yanlış bir varsayımı kod yazıldıktan sonra düzeltmek daha pahalı.
+- **Veri gizliliği:** Gerçek veriden gelen ölçümlerin public repodan ayrılmasını ben istedim.
+- **Süreç:** Her fazın ayrı oturumda yürümesine ben karar verdim. PR'ları ben birleştirdim.
+- **Teknoloji:** Case'in serbest bıraktığı seçimleri (FastAPI, React, Postgres tabanlı kuyruk) AI gerekçeleriyle önerdi,
+  ben onayladım.
+- **Bağımsız kontrol:** Kodu yazan AI'ın kendi işini onaylamasıyla yetinmedim, ayrı bir inceleme istedim.
