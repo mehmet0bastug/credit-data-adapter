@@ -195,7 +195,7 @@ Payments → credits için FK **yok** (partition değişimini engeller); yerine 
   bankanın okuması başka bankanın sync'ini bekletir. **Her sorguda açık tenant ve loan_type filtresi + RLS birlikte.**
 
 **İzolasyon (README'de istenen karar):** paylaşılan tablolar + Row Level Security. Yalnızca `WHERE` kullanılsa unutulan
-bir filtre veri sızdırır; RLS'te boş sonuç döner. Tenant başına DB daha güçlü ama bu ölçekte migration ve işletim yükü
+bir filtre veri sızdırır; RLS'te yalnızca kendi bankasının satırları döner. Tenant başına DB daha güçlü ama bu ölçekte migration ve işletim yükü
 fazla. Regülasyon fiziksel ayrım isterse o seçilir.
 - Roller: `loader` (warehouse sahibi, worker) ve `api_user` (yalnızca ana tablolarda SELECT; yapraklara erişimi yok,
   superuser değil, `BYPASSRLS` yok).

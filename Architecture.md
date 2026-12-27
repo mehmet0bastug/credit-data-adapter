@@ -59,7 +59,7 @@ girer, artık staging tabloları ve geçici dosyalar silinir. Üç kez yarım ka
 
 ### Tenant izolasyonu: RLS + her sorguda açık filtre
 - **Alternatifler:** yalnızca `WHERE`; tenant başına şema; tenant başına veritabanı.
-- **Neden:** Unutulan filtre veri sızdırmaz, boş döner. `FORCE` sayesinde politika tablo sahibi `loader` için de geçerli.
+- **Neden:** Unutulan filtre veri sızdırmaz, yalnızca kendi bankasının satırları döner. `FORCE` sayesinde politika tablo sahibi `loader` için de geçerli.
 - **Bedeli:** RLS tek başına bütün partition'ları kilitler; bu yüzden açık `tenant_id` ve `loan_type` filtresi de zorunlu.
 - **Fikri ne değiştirir:** Fiziksel ayrım isteyen bir regülasyon.
 
