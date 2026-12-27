@@ -5,6 +5,10 @@ x-db-env: &db-env
   DB_NAME: credit
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-demo-only-secret-key}
 
+x-keys: &keys
+  BANK_URL: http://bank:8001
+  BANK_KEYS: ${BANK_KEYS:-BANK001:demo-bank-key-001,BANK002:demo-bank-key-002,BANK003:demo-bank-key-003}
+
 services:
   db:
     image: postgres:18
@@ -28,9 +32,10 @@ services:
   migrate:
     build: { context: ., dockerfile: docker/python.Dockerfile }
     image: credit-data-adapter-python
-    command: python -m api.manage migrate --noinput
+    command: sh -c "python -m api.manage migrate --noinput && python -m api.manage seed_api_keys"
     environment:
       <<: *db-env
+      API_KEYS: ${API_KEYS:-BANK001:demo-api-key-001,BANK002:demo-api-key-002,BANK003:demo-api-key-003}
       DB_USER: loader
       DB_PASSWORD: ${LOADER_PASSWORD:-demo-loader}
     depends_on:
@@ -48,6 +53,51 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  bank:
+    build: { context: ., dockerfile: docker/bank.Dockerfile }
+    environment:
+      BANK_DATA_DIR: /data
+      BANK_KEYS: ${BANK_KEYS:-BANK001:demo-bank-key-001,BANK002:demo-bank-key-002,BANK003:demo-bank-key-003}
+    volumes:
+      - bankdata:/data
+    ports: ["127.0.0.1:${BANK_PORT:-8001}:8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/healthz')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    image: credit-data-adapter-python
+    build: { context: ., dockerfile: docker/python.Dockerfile }
+    command: python -m api.manage run_worker
+    # The proof for "memory efficient": a 200 MB file has to fit through this limit.
+    mem_limit: 512m
+    memswap_limit: 512m
+    environment:
+      <<: [*db-env, *keys]
+      DB_USER: loader
+      DB_PASSWORD: ${LOADER_PASSWORD:-demo-loader}
+      WORK_DIR: /work
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-15}
+    volumes:
+      - work:/work
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      bank: { condition: service_healthy }
+    restart: unless-stopped
+
+  seed:
+    image: credit-data-adapter-python
+    build: { context: ., dockerfile: docker/python.Dockerfile }
+    command: python -m scripts.make_demo_data
+    environment:
+      <<: *keys
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      bank: { condition: service_healthy }
+
   tests:
     profiles: [test]
     build:
@@ -63,9 +113,12 @@ services:
     volumes:
       - ./tests:/app/tests:ro
       - ./docker/db:/app/docker/db:ro
-      - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./external_bank:/app/external_bank:ro
+      - ./data:/app/data:ro
     depends_on:
       db: { condition: service_healthy }
 
 volumes:
   pgdata:
+  bankdata:
+  work:
