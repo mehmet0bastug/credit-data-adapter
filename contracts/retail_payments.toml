@@ -1,0 +1,27 @@
+# Single source of truth for this file: read by the Rust core and by Python.
+# min/max apply to the NORMALIZED value (rates are decimal fractions: 0.185 = 18.5%).
+loan_type = "RETAIL"
+dataset = "payments"
+
+columns = [
+  { name = "loan_account_number", type = "text", role = "identifier", required = true, max_length = 64 },
+  { name = "installment_number", type = "integer", role = "numeric", required = true, min = 1, max = 1200 },
+  { name = "actual_payment_date", type = "date", role = "date", required = false },
+  { name = "scheduled_payment_date", type = "date", role = "date", required = true },
+  { name = "installment_amount", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+  { name = "principal_component", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+  { name = "interest_component", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+  { name = "kkdf_component", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+  { name = "bsmv_component", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+  { name = "installment_status", type = "category", role = "categorical", required = true },
+  { name = "remaining_principal", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+  { name = "remaining_interest", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+  { name = "remaining_kkdf", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+  { name = "remaining_bsmv", type = "money", role = "numeric", required = true, min = 0, max = 1000000000000 },
+]
+
+# Aliases are compared after folding (NFKC, trim, Turkish letters, lower case).
+# Do not add "Kapandı", "closed" or "KPL": they are the unmapped examples for the LLM step.
+[categories.installment_status]
+ACTIVE = ["A", "Açık", "Aktif", "Active", "Open"]
+CLOSED = ["K", "Kapalı", "Paid", "Ödendi"]
