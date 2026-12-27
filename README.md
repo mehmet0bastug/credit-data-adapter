@@ -3,8 +3,8 @@
 Üç bankanın (BANK001, BANK002, BANK003) kredi portföyünü harici bir servisten çeken, normalize eden, doğrulayan ve
 PostgreSQL'deki warehouse şemasına atomik olarak yazan çok kiracılı sistem.
 
-> **Durum: Faz 0 (temel).** Şu an çalışan kısım: veritabanı şeması, roller, tenant izolasyonu, kolon sözleşmeleri ve
-> `/healthz`. Banka servisi, sync, REST API ve arayüz sonraki PR'larda geliyor.
+> **Durum: Faz 1.** Banka servisi, sync, API key auth, `/api/sync` ve `/api/data` çalışıyor. Profil, doğrulama, portföy
+> ve yükleme endpoint'leri ile arayüz sonraki PR'larda geliyor.
 
 ## Kurulum
 
@@ -12,7 +12,22 @@ Gereken tek şey Docker. `.env` dosyası şart değildir; varsayılanlar `.env.e
 
 ```bash
 docker compose up --build
-curl http://localhost:8000/healthz     # {"status": "ok"}
+```
+
+Açılışta `seed` servisi boş bankalara örnek portföy yükler, `worker` bunları kendiliğinden çeker. `data/raw/` altında gerçek
+dosyalar yoksa veri sentetiktir.
+
+| Banka | Demo API key |
+|---|---|
+| BANK001 | `demo-api-key-001` |
+| BANK002 | `demo-api-key-002` |
+| BANK003 | `demo-api-key-003` |
+
+```bash
+KEY="X-API-Key: demo-api-key-001"
+curl -H "$KEY" "localhost:8000/api/data?tenant_id=BANK001&loan_type=RETAIL&limit=2"
+curl -H "$KEY" -X POST localhost:8000/api/sync -d '{"tenant_id": "BANK001", "loan_type": "RETAIL"}'
+curl -H "$KEY" "localhost:8000/api/sync?tenant_id=BANK001&loan_type=RETAIL"
 ```
 
 ## Testler
@@ -21,8 +36,28 @@ curl http://localhost:8000/healthz     # {"status": "ok"}
 make test
 ```
 
-Testler gerçek Postgres'e karşı, demo verisinden ayrı bir `credit_test` veritabanında çalışır. Bu veritabanı her
-çalıştırmada silinip yeniden kurulur.
+Testler gerçek Postgres'e karşı, demo verisinden ayrı `credit_test_*` veritabanlarında çalışır; bunlar her çalıştırmada
+silinip yeniden kurulur. Case'in dört senaryosu `tests/test_case_scenarios.py` içindedir. Gerçek dosyalarla yapılan
+referans testi, dosyalar repoda olmadığı için temiz klonda atlanır.
+
+## Büyük dosya ölçümü
+
+Worker `mem_limit: 512m` ile çalışır. 206 MB ödeme planı (yaklaşık 2,4 milyon satır) ve 35 MB kredi dosyası (yaklaşık 230 bin satır), Apple
+Silicon laptopta Docker Desktop ile, tek deneme:
+
+| Aşama | Süre |
+|---|---|
+| Bankadan çekme | 8,5 sn |
+| Normalizasyon ve doğrulama (Rust) | 6,8 sn |
+| COPY, index, profil, değişim | 8,3 sn |
+| **Toplam** | **23,5 sn** |
+
+Worker sürecinin tepe belleği (`VmHWM`) 152 MB. Konteyner 512 MB sınırına disk önbelleğiyle ulaştı, OOM olmadı.
+
+```bash
+python3 -m scripts.make_large_csv krediler.csv odemeler.csv data/large --copies 10
+uv run python -m scripts.measure_sync data/large/large_credits.csv data/large/large_payments.csv
+```
 
 ## Multi-tenant kararı
 
