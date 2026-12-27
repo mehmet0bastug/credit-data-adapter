@@ -172,7 +172,8 @@ Regülasyon fiziksel ayrım isterse doğru seçim o olur. Ayrıntı: [Architectu
 **Veri**
 - Tek bir hata sürümün tamamını reddeder; hatalı satırı atlayıp kalanı yükleme seçeneği yoktur.
 - Birimsiz 0–1 arası oran kesir sayılır (`0.5` = %50) ve uyarı verir. %0,5 kastedildiyse yanlış okunur.
-- `03/04/2025` gibi gün ve ayı belirsiz tarihler tahmin edilmez, hata olur.
+- `03/04/2025` gibi gün ve ayı belirsiz tarihler tahmin edilmez, hata olur. `28.370` ve `28,370` tutarları da öyle: 28370 de olabilir, 28,37 de.
+  Tutarları her zaman üç ondalıkla yazan bir banka bu yüzden reddedilir.
 - Yalnızca en güncel sürüm saklanır; eski portföyler sorgulanamaz. İş geçmişi ve doğrulama raporları kalır.
 
 **LLM adımı**

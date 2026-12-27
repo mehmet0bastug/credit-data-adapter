@@ -123,7 +123,8 @@ gün mü ay mı belli olmadığı için hatadır, tahmin etme.
 
 Birimsiz `0.5` ile %0,5 kastedilmiş olabilir; bu risk uyarıyla görünür kalır ve dokümanda yazılır.
 
-**Sayı:** Tek ayraç virgülse ondalıktır. İkisi de varsa sondaki ondalıktır (`1.234,56` ve `1,234.56`). Para ve oran için
+**Sayı:** Tek ayraç ondalıktır. İkisi de varsa sondaki ondalıktır (`1.234,56` ve `1,234.56`). Tutar, tam sayı ve bps'te `28.370` ve
+`28,370` belirsizdir: `AMBIGUOUS_NUMBER`, tahmin etme. Para ve oran için
 `rust_decimal`, **asla f64**.
 
 **Kategori:** Önce katla: NFKC, trim, `İ I ı i → i`, `ş→s` vb., küçük harf. Düz `to_lowercase()` Türkçe `İ`'yi bozar.
@@ -140,7 +141,7 @@ sonuna kadar tarar.
 | ERROR | |
 |---|---|
 | Yapı | `MISSING_COLUMN`, `ROW_WIDTH_MISMATCH`, `EMPTY_DATASET` (boş dosya eski veriyi silmesin) |
-| Alan | `REQUIRED_EMPTY`, `INVALID_DATE`, `INVALID_NUMBER`, `OUT_OF_RANGE`, `UNKNOWN_CATEGORY` |
+| Alan | `REQUIRED_EMPTY`, `INVALID_DATE`, `INVALID_NUMBER`, `AMBIGUOUS_NUMBER`, `OUT_OF_RANGE`, `UNKNOWN_CATEGORY` |
 | Anahtar | `DUPLICATE_LOAN`, `DUPLICATE_INSTALLMENT` (kredi + taksit no) |
 | Çapraz dosya | `ORPHAN_PAYMENT` |
 | Tarih mantığı | `MATURITY_BEFORE_START` |

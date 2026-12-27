@@ -116,7 +116,10 @@ yalnızca hash'i tenant'a çeviren `ops.resolve_api_key` fonksiyonunu çağırab
 - Tutar ve oranlar hassasiyet sınırı olmayan `NUMERIC`'tir; `NUMERIC(p,s)` fazla basamağı sessizce yuvarlardı.
 - `api_user` warehouse'da yalnızca okur; `ops.sync_runs`'a yalnızca yeni iş ekleyebilir (`POST /api/sync` için gerekli).
 - Tarihlerde yıl 1900–2100 arasında olmalıdır; `0001-01-01` ve `9999-12-31` gibi dolgu değerleri hatadır.
-- `1.234.567` gibi tekrar eden tek tür ayraç binliktir; tek virgül veya nokta ondalıktır (`1,234` = 1,234).
+- `1.234.567` gibi tekrar eden tek tür ayraç binliktir; ikisi birden varsa sondaki ondalıktır.
+- Tek ayraç ondalıktır (`785,08`). Tutar, tam sayı ve bps değerlerinde binlik de olabiliyorsa (`28.370`: önünde 1–3 hane, sonra tam 3 hane)
+  tahmin edilmez, `AMBIGUOUS_NUMBER` hatası olur. `0.185` ve `1234.567` belirsiz değildir.
+- Bu kural yüzde oranlarına ve `default_probability`'ye uygulanmaz: bu alanlarda binlik değer olmaz, `18.500` = %18,5.
 - Birimsiz 0–1 arası oran kesir sayılır ve `RATE_ASSUMED_FRACTION` uyarısı verir; `0.5` ile %0,5 kastedilmişse yanlış okunur.
 - Ayrıntı kaydı sürüm başına 1.000'dir; önce hatalar, sonra uyarılar, kodlar arasında sırayla paylaştırılır.
 - Aynı başlıkta iki kez geçen kolon `MISSING_COLUMN` hatasıdır; hangisinin doğru olduğu bilinemez.
