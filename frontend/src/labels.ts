@@ -39,6 +39,7 @@ export const ISSUES: Record<string, string> = {
   REQUIRED_EMPTY: "Zorunlu alan boş",
   INVALID_DATE: "Geçersiz tarih",
   INVALID_NUMBER: "Geçersiz sayı",
+  AMBIGUOUS_NUMBER: "Belirsiz sayı ayracı",
   OUT_OF_RANGE: "Değer izin verilen aralığın dışında",
   UNKNOWN_CATEGORY: "Tanınmayan kategori",
   DUPLICATE_LOAN: "Kredi numarası tekrar ediyor",

@@ -2,6 +2,35 @@
 
 use rust_decimal::Decimal;
 
+#[derive(Debug, PartialEq)]
+pub enum NumberError {
+    Invalid,
+    /// "28.370" is 28370 in one file and 28.37 in another.
+    Ambiguous,
+}
+
+/// For columns where thousands are plausible: refuses to guess what a lone separator means.
+pub fn parse_amount(value: &str) -> Result<Decimal, NumberError> {
+    if is_ambiguous(value) {
+        return Err(NumberError::Ambiguous);
+    }
+    parse_decimal(value).ok_or(NumberError::Invalid)
+}
+
+/// One separator with exactly three digits after it, and before it a group that could precede thousands:
+/// one to three digits without a leading zero. "0.185" and "1234.567" can only be decimals.
+fn is_ambiguous(value: &str) -> bool {
+    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    let body = value.strip_prefix(['-', '+']).unwrap_or(value);
+    body.split_once([',', '.']).is_some_and(|(integer, rest)| {
+        rest.len() == 3
+            && (1..=3).contains(&integer.len())
+            && !integer.starts_with('0')
+            && digits(integer)
+            && digits(rest)
+    })
+}
+
 /// A single comma or dot is the decimal separator; with both, the last one is.
 /// Thousands separators must split the integer part into groups of three.
 pub fn parse_decimal(value: &str) -> Option<Decimal> {
@@ -73,6 +102,29 @@ mod tests {
             ("12345678901234567890.12", "12345678901234567890.12"),
         ] {
             assert_eq!(parse_decimal(input).map(|d| d.to_string()).as_deref(), Some(expected), "{input}");
+        }
+    }
+
+    #[test]
+    fn refuses_to_guess_a_lone_thousands_separator() {
+        for input in ["28.370", "28,370", "1.000", "999,999", "-28.370", "+1,234"] {
+            assert_eq!(parse_amount(input), Err(NumberError::Ambiguous), "{input}");
+        }
+        for (input, expected) in [
+            ("0.185", "0.185"),
+            ("0,185", "0.185"),
+            ("785.08", "785.08"),
+            ("1.2345", "1.2345"),
+            ("1234.567", "1234.567"),
+            ("1.234,56", "1234.56"),
+            ("1,234.567", "1234.567"),
+            ("1.234.567", "1234567"),
+            ("28370", "28370"),
+        ] {
+            assert_eq!(parse_amount(input).map(|d| d.to_string()), Ok(expected.to_owned()), "{input}");
+        }
+        for input in ["1.23a", "a.123", ".123", "1.", "1.٣٣", ""] {
+            assert_eq!(parse_amount(input), Err(NumberError::Invalid), "{input}");
         }
     }
 
