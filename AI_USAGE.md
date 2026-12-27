@@ -38,6 +38,7 @@
 | Faz 4 | LLM prompt'u olumsuz ifadeleri `UNKNOWN` saydırıyordu | `make eval-llm`: `ödenmedi` yanlış eşlendi; oysa anlamı `ACTIVE` | Kural düzeltildi; prompt ayarlandığı için ölçüm, önceden etiketlenmiş ikinci bir listeyle de yapılıyor |
 | Faz 4 | Varsayılan model ölçülmeden `gemma3:4b` yazıldı | `make eval-llm`: elle etiketlenmiş değerlerin yaklaşık dörtte birinde yanıldı, `KPL`'yi çözemedi | Dört model ölçüldü, en iyisi (`qwen2.5:7b`) varsayılan oldu. O da `KPL`'ye `ACTIVE` diyor; README'de yazıyor, LLM varsayılan kapalı |
 | Teslim öncesi | Tek ayraç her zaman ondalıktır kuralı (`CLAUDE.md`): `28.370` tutarı uyarısız 28,37 olarak yüklendi | Repo ayrı bir Claude sohbetinde incelenirken bulundu; mevcut testler bu davranışı doğru sayıyordu | Belirsiz değer `AMBIGUOUS_NUMBER` hatası oldu; önce hatayı gösteren test yazıldı |
+| Teslim öncesi | Dokümanlardaki "unutulan filtre RLS'te boş döner" ifadesi yanlıştı | README kontrolünde `api_user` rolüyle denenince yalnızca kendi bankasının satırlarının geldiği görüldü | Dokümanlar düzeltildi |
 
 ## 4. Doğrulama
 
