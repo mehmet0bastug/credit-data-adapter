@@ -85,12 +85,40 @@ services:
       DB_PASSWORD: ${LOADER_PASSWORD:-demo-loader}
       WORK_DIR: /work
       POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-15}
+      # Empty means off. `make up-llm` points it at the local model below.
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-20}
     volumes:
       - work:/work
     depends_on:
       migrate: { condition: service_completed_successfully }
       bank: { condition: service_healthy }
+      # Only with the llm profile: a value seen before the model is ready would reject its version.
+      ollama-model: { condition: service_completed_successfully, required: false }
     restart: unless-stopped
+
+  # Self-hosted model: category values never leave this machine.
+  ollama:
+    profiles: [llm]
+    image: ollama/ollama:0.40.26
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  ollama-model:
+    profiles: [llm]
+    image: ollama/ollama:0.40.26
+    entrypoint: ["ollama", "pull", "${LLM_MODEL:-qwen2.5:7b}"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama: { condition: service_healthy }
 
   seed:
     image: credit-data-adapter-python
@@ -127,3 +155,4 @@ volumes:
   pgdata:
   bankdata:
   work:
+  ollama:

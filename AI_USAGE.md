@@ -25,8 +25,12 @@
 | Faz 1 | Eşzamanlı sync testi: 8 istek tek iş üretmeli | Test geçti ama pytest uyarısı bazı isteklerin bağlantısının koptuğunu gösterdi; test sunucusunun kuyruğu 5'ti, yani iddia edilen eşzamanlılık denenmemişti | Kuyruk büyütüldü, test artık 8 yanıtın hepsini şart koşuyor |
 | Faz 1 | README taslağında 200 MB ölçümünün tam satır sayıları | Push öncesi tarama: sayılar gerçek satır sayısının tam katıydı, özel tutulması gereken sayı bölünerek bulunabilirdi | Push'lanmadan yuvarlandı |
 | Faz 2 | Okunamayan istek gövdesi 400 döner varsayıldı | Test: sınırı belirtilmemiş multipart istek 500 döndü, çünkü Django'nun `MultiPartParserError`'ı beklenen istisna sınıfından türemiyor | İstisna açıkça 400'e eşlendi |
-| Faz 3 | Grafiklerde kısa sayı biçimi (`notation: compact`) | Ekran görüntüsü: Türkçede bin "B" diye kısalıyor, "1,5 B" milyar gibi okunuyordu; 1.456 da 1,5'e yuvarlanmıştı | 10.000 altı tam yazılıyor, üstü "bin" ve "milyon" diye açık |
+| Faz 3 | Grafiklerde kısa sayı biçimi (`notation: compact`) | Ekran görüntüsü: Türkçede bin "B" diye kısalıyor, "1,5 B" milyar gibi okunuyordu; üstelik ondalıklar kayboluyordu | 10.000 altı tam yazılıyor, üstü "bin" ve "milyon" diye açık |
 | Faz 3 | Rust çekirdeğinin İngilizce hata mesajları | Ekran görüntüsü: Türkçe doğrulama sayfasında İngilizce açıklamalar görünüyordu | Mesajlar Türkçe, kodlar İngilizce |
+| Faz 3 | Bu dosyaya, örnek diye ekran görüntüsünden alınan bir sayı yazıldı | AI push'tan sonra fark etti: sayı gerçek veriden hesaplanmış bir toplamdı ve public repoya girmişti | Kullanıcıya bildirildi, dosyadan silindi (git geçmişinde duruyor); push öncesi taramaya gerçek veriden gelen sayılar eklendi |
+| Faz 4 | `KPL` ve `kpl` gibi iki yazımdan sonuncusu modele gidiyordu | Test: aynı değerin üç yazımı tek soru olmalıydı, sürüm reddedildi | Aynı katlanmış değerin ilk yazımı soruluyor |
+| Faz 4 | LLM prompt'u olumsuz ifadeleri `UNKNOWN` saydırıyordu | `make eval-llm`: `ödenmedi` yanlış eşlendi; oysa anlamı `ACTIVE` | Kural düzeltildi; prompt ayarlandığı için ölçüm, önceden etiketlenmiş ikinci bir listeyle de yapılıyor |
+| Faz 4 | Varsayılan model ölçülmeden `gemma3:4b` yazıldı | `make eval-llm`: elle etiketlenmiş değerlerin yaklaşık dörtte birinde yanıldı, `KPL`'yi çözemedi | Dört model ölçüldü, en iyisi (`qwen2.5:7b`) varsayılan oldu. O da `KPL`'ye `ACTIVE` diyor; README'de yazıyor, LLM varsayılan kapalı |
 
 ## 4. Doğrulama
 
@@ -35,6 +39,7 @@
 - Gerçek CSV'ler sistemden uçtan uca geçirildi; toplamlar, uyarı sayıları ve WAC, `data/reference.json` ile birebir tuttu.
 - Arayüz gerçek Chrome'da sürüldü: giriş, yükleme, sync, sayfalama, bozuk dosya, doğrulama, profil. Ekran görüntülerine bakıldı.
 - 200 MB iddiası varsayılmadı, 512 MB sınırlı konteynerde ölçüldü.
+- LLM eşlemesi testlerde mock'landı, ayrıca dört gerçek yerel modelle ve elle etiketlenmiş 44 değerle ölçüldü.
 - İzolasyon ve sözleşme testleri gerçek Postgres'e karşı çalışıyor.
 - `[KULLANICI: elle incelediğin yerler ve bulduğun sorunlar]`
 

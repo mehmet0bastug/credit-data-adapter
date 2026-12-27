@@ -40,6 +40,7 @@ def test_api_user_has_no_special_rights(loader):
         "ops.sync_runs",
         "ops.sync_issue_counts",
         "ops.sync_issues",
+        "ops.category_mappings",
         "warehouse.credits",
         "warehouse.payments",
         "warehouse.snapshots",

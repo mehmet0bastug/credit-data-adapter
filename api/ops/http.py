@@ -71,14 +71,20 @@ class Scope:
     loan_type: str
 
 
-def scope(request, params) -> Scope:
-    """The tenant always comes from the API key; the parameter may only repeat it."""
-    tenant, loan_type = params.get("tenant_id"), params.get("loan_type")
-    if not tenant or not loan_type:
-        raise ApiError(400, "MISSING_PARAMETER", "tenant_id and loan_type are required")
-    if tenant != request.tenant:
+def check_tenant(request, params) -> None:
+    if not params.get("tenant_id"):
+        raise ApiError(400, "MISSING_PARAMETER", "tenant_id is required")
+    if params["tenant_id"] != request.tenant:
         # Same answer for existing and unknown tenants.
         raise ApiError(403, "FORBIDDEN", "this API key has no access to the requested tenant")
+
+
+def scope(request, params) -> Scope:
+    """The tenant always comes from the API key; the parameter may only repeat it."""
+    loan_type = params.get("loan_type")
+    if not params.get("tenant_id") or not loan_type:
+        raise ApiError(400, "MISSING_PARAMETER", "tenant_id and loan_type are required")
+    check_tenant(request, params)
     if loan_type not in LOAN_TYPES:
         raise ApiError(400, "INVALID_PARAMETER", "loan_type must be RETAIL or COMMERCIAL")
     return Scope(request.tenant, loan_type)

@@ -251,6 +251,18 @@ def get_portfolio(request):
     return reply(header | {"snapshot_version": active["version"] if active else None} | body)
 
 
+def get_mappings(request):
+    """What the LLM decided for this tenant. Not per loan type: both share the status columns."""
+    http.check_tenant(request, request.GET)
+    with tenant_cursor(request.tenant) as cursor:
+        cursor.execute(
+            """SELECT field, raw_value, code, model, prompt_version, created_at FROM ops.category_mappings
+               WHERE tenant_id = %s ORDER BY id DESC LIMIT %s""",
+            [request.tenant, http.limit(request.GET, default=200, maximum=1000)],
+        )
+        return reply({"tenant_id": request.tenant, "mappings": fetch_dicts(cursor)})
+
+
 def upload(request):
     """Passes the files on to the bank. They go through a temporary file, never through memory."""
     if int(request.headers.get("Content-Length") or 0) > 2 * MAX_FILE_BYTES + (1 << 20):

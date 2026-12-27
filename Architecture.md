@@ -9,6 +9,7 @@ flowchart LR
   W[worker] -->|NDJSON stream| X
   W --> R[Rust çekirdeği · PyO3]
   W -->|loader: COPY, partition değişimi| P
+  W -.->|isteğe bağlı: bilinmeyen kategori| L[Yerel LLM · Ollama]
 ```
 
 ## Tablolar
@@ -18,6 +19,7 @@ flowchart LR
 | `ops.tenants`, `ops.api_keys` | Bankalar ve key hash'leri. `api_user` ikisini de okuyamaz |
 | `ops.sync_runs` | İş kuyruğu ve sync geçmişi. Dataset başına tek aktif iş (kısmi unique index) |
 | `ops.sync_issue_counts`, `ops.sync_issues` | Kod başına kesin toplam; ayrıntılar sürüm başına sınırlı |
+| `ops.category_mappings` | LLM yanıtları: hem cache hem kayıt. Tenant bazlı, RLS altında |
 | `warehouse.credits`, `warehouse.payments` | Güncel veri. `tenant_id`, sonra `loan_type` ile LIST partition |
 | `warehouse.snapshots`, `warehouse.profiles` | Aktif sürüm ve profil. Partition değişimiyle aynı transaction'da yazılır |
 
@@ -41,6 +43,7 @@ stateDiagram-v2
 1. Worker 15 saniyede bir her bankanın metadata'sına bakar; sürüm veya checksum farklıysa iş kuyruğa girer.
 2. Kredi ve ödeme dosyaları aynı sürüm numarasıyla NDJSON olarak diske iner. Son satırdaki sayı tutmuyorsa aktarım yarımdır.
 3. Rust çekirdeği iki dosyayı baştan sona okur; normalize eder, doğrular, COPY dosyası ve rapor üretir.
+   Tek hata türü bilinmeyen kategoriyse ve LLM açıksa değerler modele sorulur, çözülen varsa Rust bir kez daha çalışır.
 4. Veri staging tablosuna yazılır, index'lenir, profili çıkarılır. Bu sırada okuyucular eski veriyi görür.
 5. Kısa bir transaction eski partition'ı yenisiyle değiştirir; profil, aktif sürüm ve iş durumu da aynı anda yazılır.
 
@@ -87,6 +90,17 @@ Son satır yüzünden API sorgularında sunucu tarafı prepared statement kullan
 ### Kuyruk Postgres'te
 Redis veya Celery tek worker ve altı dataset için yalnızca ek servis olurdu. `ops.sync_runs` hem kuyruk hem geçmiştir.
 
+### LLM yalnızca bilinmeyen kategoriler için, kurallardan sonra
+- **Alternatifler:** bütün değerleri modele sormak; benzerlik eşiğiyle eşlemek; dışarıdaki bir API.
+- **Neden:** Kural varken model gereksiz, yavaş ve denetlenmesi zor. Yerel model veriyi ağ dışına çıkarmaz. HTTP çağrısı DB
+  transaction'ı dışındadır; model çökerse sync yalnızca LLM'siz haline döner.
+- **Prompt injection:** Değer talimata eklenmez, JSON alanı olarak gider. Asıl savunma çıktıdadır: yanıt izinli kodlardan biri
+  değilse yok sayılır. En kötü durumda saldırgan, zaten kendi dosyasına yazabileceği bir kodu seçtirmiş olur.
+- **Cache:** Anahtar tenant, alan, katlanmış değer, model ve prompt sürümüdür. Ortak cache bir bankanın değerini diğerine
+  gösterirdi. "Bilmiyorum" yanıtı da saklanır, ağ hatası ve geçersiz yanıt saklanmaz.
+- **Bedeli:** Listede olan ama anlamca yanlış kod (`KPL DEĞİL` → `CLOSED`) enum kontrolünden geçer.
+- **Fikri ne değiştirir:** Eşlemelerin insan onayından geçmesi istenirse yanıt önce öneri olarak kaydedilir.
+
 ### Arayüz: React, aynı origin
 nginx derlenmiş dosyaları sunar ve `/api`'yi Django'ya iletir; CORS gerekmez. Key `sessionStorage`'dadır, URL'ye yazılmaz.
 Ham CSV değerleri React tarafından düz metin basılır; ayrıca CSP satır içi script'i engeller.
@@ -108,4 +122,6 @@ yalnızca hash'i tenant'a çeviren `ops.resolve_api_key` fonksiyonunu çağırab
 - Aynı başlıkta iki kez geçen kolon `MISSING_COLUMN` hatasıdır; hangisinin doğru olduğu bilinemez.
 - Portföyde "bugün", verideki en son ödeme veya kredi başlangıç tarihidir. Aylık anapara, `ACTIVE` taksitlerin kalan anaparasıdır.
 - `/api/validation` varsayılan olarak doğrulamaya ulaşan son işi gösterir; `no_change` ve `failed` işlerin raporu yoktur.
+- LLM yalnızca `ACTIVE`/`CLOSED` kolonlarına bakar; `insurance_included` evet/hayır alanıdır, bilinmeyen değeri doğrudan hatadır.
+- Dosyada başka bir ERROR varsa sürüm zaten reddedilir; bu durumda LLM çağrılmaz.
 - Doğrulama mesajları arayüzde gösterildiği için Türkçedir; programların kullanacağı alan İngilizce `code`'dur.

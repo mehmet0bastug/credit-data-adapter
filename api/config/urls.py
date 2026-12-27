@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/profiling", methods(GET=views.get_profiling)),
     path("api/validation", methods(GET=views.get_validation)),
     path("api/portfolio", methods(GET=views.get_portfolio)),
+    path("api/mappings", methods(GET=views.get_mappings)),
     path("api/upload", methods(POST=views.upload)),
 ]
 

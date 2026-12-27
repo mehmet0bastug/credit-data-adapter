@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand
 from psycopg.conninfo import make_conninfo
 
 from adapter.client import BankClient
+from adapter.llm import mapper_from_env
 from adapter.worker import Worker
 
 
@@ -29,5 +30,6 @@ class Command(BaseCommand):
             ),
             workdir=Path(os.environ["WORK_DIR"]),
             poll_seconds=float(os.environ.get("POLL_INTERVAL_SECONDS", "15")),
+            mapper=mapper_from_env(),
         )
         worker.run_forever(stop)

@@ -51,6 +51,7 @@ export type Issue = {
   message: string;
 };
 export type Validation = { sync: SyncRun | null; active: Snapshot | null; counts: IssueCount[]; issues: Issue[] };
+export type Mapping = { field: string; raw_value: string; code: string; model: string; created_at: string };
 export type Portfolio = {
   snapshot_version: number | null;
   credit_count: number;

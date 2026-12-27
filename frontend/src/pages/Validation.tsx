@@ -104,7 +104,7 @@ function Details({ scope, syncId, count }: { scope: Scope; syncId: string; count
                       <td className="num">{issue.line === null ? "–" : formatCount(issue.line)}</td>
                       <td title={issue.column_name ?? ""}>{issue.column_name ? columnLabel(issue.column_name) : "–"}</td>
                       <td>{issue.raw_value === null ? "–" : <code>{issue.raw_value || "(boş)"}</code>}</td>
-                      <td>{issue.message}</td>
+                      <td className="wrap">{issue.message}</td>
                     </tr>
                   ))}
                 </tbody>

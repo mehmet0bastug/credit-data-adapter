@@ -39,6 +39,7 @@ curl -H "$KEY" "localhost:8000/api/sync?tenant_id=BANK001&loan_type=RETAIL"
 | Veri | Krediler ve ödeme planı, sunucu taraflı sayfalama |
 | Doğrulama | Koda göre hata ve uyarılar; tıklayınca satır, kolon ve ham değer |
 | Profil | Alan başına istatistikler ve boş oranı |
+| AI eşlemeleri | Dil modeline sorulan kaynak değerler, atanan kod, model ve zaman |
 
 Son sürüm reddedildiyse her sekmede "v5 reddedildi, v4 gösteriliyor" uyarısı çıkar.
 
@@ -54,10 +55,11 @@ Her istek `X-API-Key` ister; tenant key'den gelir. Hatalar tek biçimdedir: `{"e
 | `GET /api/profiling?…&dataset=` | Kolon istatistikleri ve boş oranları |
 | `GET /api/validation?…&sync_id=&severity=&code=&dataset=` | Son doğrulama raporu |
 | `GET /api/portfolio?…` | Bakiye, WAC, WAM, gecikme, rating ve aylık anapara |
+| `GET /api/mappings?tenant_id=` | Dil modelinin kategori eşlemeleri |
 | `GET /api/me` | Key'in ait olduğu banka |
 | `POST /api/upload` (multipart) | CSV'leri bankaya iletir; `mode=full\|update`, dosya başına en çok 250 MB |
 
-`…` yerine her zaman `tenant_id=` ve `loan_type=RETAIL|COMMERCIAL` gelir.
+`…` yerine `tenant_id=` ve `loan_type=RETAIL|COMMERCIAL` gelir.
 
 ### Case'in dört senaryosu, curl ile
 
@@ -116,6 +118,44 @@ yolundan (nginx → API → banka) 4,3 saniyede yüklendi; API süreçleri en ç
 python3 -m scripts.make_large_csv krediler.csv odemeler.csv data/large --copies 10
 uv run python -m scripts.measure_sync data/large/large_credits.csv data/large/large_payments.csv
 ```
+
+## LLM ile kategori eşleme (isteğe bağlı)
+
+Kuralların tanımadığı durum değerleri (`Kapandı`, `closed`, `KPL`) bir dil modeline sorulabilir. **Varsayılan kapalıdır**;
+kapalıyken veya modele ulaşılamadığında bu değerler `UNKNOWN_CATEGORY` hatası olur ve sürüm reddedilir.
+
+```bash
+make up-llm     # sistemi yerel bir modelle (Ollama) başlatır; ilk seferde yaklaşık 5 GB model iner, Docker'a en az 7 GB bellek ayırın
+make eval-llm   # modeli elle etiketlenmiş değerlerle sınar
+```
+
+`LLM_BASE_URL`, `LLM_MODEL` ve `LLM_API_KEY` ile OpenAI uyumlu başka bir sunucu da kullanılabilir (`.env.example`).
+
+**Veri gizliliği kararı: model kendi ağımızda çalışır, değer dışarı çıkmaz.** Buna ek olarak:
+
+- Modele yalnızca alan adı, izinli kodlar ve tek değer gider; satır, müşteri, kredi ve banka bilgisi gitmez.
+- Değer gönderilmeden önce süzülür: en çok 32 karakter; yalnızca harf, rakam, boşluk ve `. _ -`; 4 ve üzeri ardışık rakam,
+  `CUST_` veya `LOAN_` içeren değer gönderilmez. Böylece kolon kayarsa müşteri numarası modele gitmez.
+- Bir sürümde 20'den çok farklı bilinmeyen değer varsa dosya bozuk sayılır ve model hiç çağrılmaz.
+- Yanıt yalnızca `{"code": …}` biçimindeyse ve kod listede birebir varsa kabul edilir. Gerisi `UNKNOWN`.
+
+**Ölçüm** (`make eval-llm`, sıcaklık 0, model başına bir çalıştırma, yalnızca CPU, Apple Silicon laptopta Docker). "Yanlış kod", `UNKNOWN` yerine hatalı
+`ACTIVE`/`CLOSED` demektir; asıl risk odur, çünkü `UNKNOWN` yalnızca sürümü reddettirir. Prompt ilk listeye bakılarak düzeltildi;
+ikinci liste önceden etiketlendi, ama model de bu sonuçlara bakılarak seçildi. Listeler küçük, sonuçlar kaba bir fikir verir.
+
+| Model | İlk liste (26 değer) | İkinci liste (18 değer) | Değer başına |
+|---|---|---|---|
+| **`qwen2.5:7b`** (varsayılan) | 24 doğru, 2 yanlış kod | 15 doğru, 0 yanlış kod | 0,4–0,6 sn |
+| `qwen2.5:3b` | 20 doğru, 3 yanlış kod | 11 doğru, 4 yanlış kod | 0,2–0,3 sn |
+| `qwen2.5:1.5b` | 20 doğru, 5 yanlış kod | 10 doğru, 3 yanlış kod | 0,1–0,2 sn |
+| `gemma3:4b` | 19 doğru, 3 yanlış kod | 9 doğru, 3 yanlış kod | 2,0 sn |
+
+**Varsayılan model `Kapandı` ve `closed` değerlerini doğru eşliyor, `KPL`'ye ise yanlışlıkla `ACTIVE` diyor.** Prompt değişiklikleri ve
+soruyu iki kez sormak bunu düzeltmedi. Bu yüzden LLM adımı varsayılan kapalıdır ve gerçek kullanımda eşlemeler gözden geçirilmelidir.
+
+Bilinen sınırlar: Listede olan ama anlamca yanlış bir kod kontrolden geçer; bu yüzden her eşleme **AI eşlemeleri** sekmesinde
+görünür. Kolon kaymasında yalnızca harflerden oluşan bir metin süzgeçten geçebilir. Yanlış bir eşlemeyi arayüzden düzeltme yoktur;
+doğru yol değeri `contracts/*.toml` kurallarına eklemektir, kurallar modelden önce gelir.
 
 ## Multi-tenant kararı
 
