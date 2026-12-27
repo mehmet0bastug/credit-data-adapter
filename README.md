@@ -87,7 +87,8 @@ python3 -m scripts.synthetic RETAIL 500 data/s3 --seed 13 --broken && upload dat
 curl -H "$KEY" "localhost:8000/api/validation?$Q&severity=ERROR"
 ```
 
-Bu komutlar BANK001'in demo verisini değiştirir. Baştan başlamak için: `docker compose down -v && docker compose up`.
+Bu komutlar BANK001'in demo verisini değiştirir. Baştan başlamak için: `docker compose down -v && docker compose up`
+(indirilmiş dil modeli varsa onu da siler).
 
 ## Testler
 
@@ -106,13 +107,15 @@ Silicon laptopta Docker Desktop ile, tek deneme:
 
 | Aşama | Süre |
 |---|---|
-| Bankadan çekme | 8,5 sn |
-| Normalizasyon ve doğrulama (Rust) | 6,8 sn |
-| COPY, index, profil, değişim | 8,3 sn |
-| **Toplam** | **23,5 sn** |
+| Bankadan çekme | 8,7 sn |
+| Normalizasyon ve doğrulama (Rust) | 7,2 sn |
+| COPY, index, profil, değişim | 8,4 sn |
+| **Toplam** | **24,4 sn** |
 
-Worker sürecinin tepe belleği (`VmHWM`) 152 MB. Konteyner 512 MB sınırına disk önbelleğiyle ulaştı, OOM olmadı. Aynı dosyalar arayüzün
-yolundan (nginx → API → banka) 4,3 saniyede yüklendi; API süreçleri en çok 73 MB kullandı.
+Worker sürecinin tepe belleği (`VmHWM`) 155 MB. Konteyner 512 MB sınırına disk önbelleğiyle ulaştı, OOM olmadı. Aynı dosyalar arayüzün
+yolundan (nginx → API → banka) 4,2 saniyede yüklendi; API süreçleri en çok 73 MB kullandı.
+
+Ölçümü tekrarlamak için (bilgisayarda `uv` ve Rust gerekir):
 
 ```bash
 python3 -m scripts.make_large_csv krediler.csv odemeler.csv data/large --copies 10
@@ -153,9 +156,7 @@ ikinci liste önceden etiketlendi, ama model de bu sonuçlara bakılarak seçild
 **Varsayılan model `Kapandı` ve `closed` değerlerini doğru eşliyor, `KPL`'ye ise yanlışlıkla `ACTIVE` diyor.** Prompt değişiklikleri ve
 soruyu iki kez sormak bunu düzeltmedi. Bu yüzden LLM adımı varsayılan kapalıdır ve gerçek kullanımda eşlemeler gözden geçirilmelidir.
 
-Bilinen sınırlar: Listede olan ama anlamca yanlış bir kod kontrolden geçer; bu yüzden her eşleme **AI eşlemeleri** sekmesinde
-görünür. Kolon kaymasında yalnızca harflerden oluşan bir metin süzgeçten geçebilir. Yanlış bir eşlemeyi arayüzden düzeltme yoktur;
-doğru yol değeri `contracts/*.toml` kurallarına eklemektir, kurallar modelden önce gelir.
+Yanlış bir eşlemeyi kalıcı düzeltmenin yolu değeri `contracts/*.toml` kurallarına eklemektir; kurallar modelden önce gelir.
 
 ## Multi-tenant kararı
 
@@ -165,3 +166,22 @@ yetkisi bulunmayan `api_user` rolüyle bağlanır.
 
 Tenant başına ayrı veritabanı daha güçlü bir ayrımdır, ama üç banka için migration ve işletim yükünü üçe katlar.
 Regülasyon fiziksel ayrım isterse doğru seçim o olur. Ayrıntı: [Architecture.md](Architecture.md).
+
+## Bilinen sınırlar
+
+**Veri**
+- Tek bir hata sürümün tamamını reddeder; hatalı satırı atlayıp kalanı yükleme seçeneği yoktur.
+- Birimsiz 0–1 arası oran kesir sayılır (`0.5` = %50) ve uyarı verir. %0,5 kastedildiyse yanlış okunur.
+- `03/04/2025` gibi gün ve ayı belirsiz tarihler tahmin edilmez, hata olur.
+- Yalnızca en güncel sürüm saklanır; eski portföyler sorgulanamaz. İş geçmişi ve doğrulama raporları kalır.
+
+**LLM adımı**
+- Listede olan ama anlamca yanlış bir kod kontrolden geçer. Eşlemeler sekmede görünür, ama arayüzden onaylanamaz veya düzeltilemez.
+- Kolon kayarsa yalnızca harflerden oluşan bir metin (örneğin bir ad) süzgeçten geçip yerel modele gidebilir.
+- Model o an kapalıysa sürüm reddedilir ve kendiliğinden yeniden denenmez; "Şimdi senkronize et" gerekir.
+
+**İşletim**
+- Tek worker vardır; dataset'ler sırayla işlenir, büyük bir dosya diğer bankaları bekletir.
+- Yeni banka eklemek migration ve yeni key ister. Key oluşturma ve iptal için arayüz, kullanıcı ve rol yönetimi yoktur.
+- Demo key'ler ve parolalar repoda açık durur, bağlantılar HTTP'dir; gerçek ortamda ikisi de değişmelidir. İstek sınırlama (rate limit) yoktur.
+- Banka servisi bir simülasyondur, veriyi diskte dosya olarak tutar.
