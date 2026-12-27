@@ -13,6 +13,7 @@ import psycopg
 from adapter import runs, storage
 from adapter.client import BankClient, BankError
 from adapter.contracts import LOAN_TYPES
+from adapter.llm import CategoryMapper
 from adapter.pipeline import run_sync
 
 log = logging.getLogger(__name__)
@@ -20,11 +21,19 @@ IDLE_SECONDS = 1.0
 
 
 class Worker:
-    def __init__(self, conninfo: str, bank: BankClient, workdir: Path, poll_seconds: float = 15):
+    def __init__(
+        self,
+        conninfo: str,
+        bank: BankClient,
+        workdir: Path,
+        poll_seconds: float = 15,
+        mapper: CategoryMapper | None = None,
+    ):
         self.conninfo = conninfo
         self.bank = bank
         self.workdir = workdir
         self.poll_seconds = poll_seconds
+        self.mapper = mapper
 
     def run_forever(self, stop: threading.Event) -> None:
         with self.connect() as conn:
@@ -63,7 +72,7 @@ class Worker:
                 continue
             with dataset_lock(conn, run.tenant, run.loan_type) as locked:
                 if locked:
-                    run_sync(conn, self.bank, run, self._dir(run.tenant, run.loan_type))
+                    run_sync(conn, self.bank, run, self._dir(run.tenant, run.loan_type), self.mapper)
                     done += 1
                 else:
                     # Only possible if a second worker is running; that worker will finish its job first.

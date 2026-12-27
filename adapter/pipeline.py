@@ -10,7 +10,8 @@ import psycopg
 
 from adapter import core, runs, storage
 from adapter.client import BankClient, BankError, Metadata, with_retries
-from adapter.contracts import DATASETS
+from adapter.contracts import DATASETS, load_contract
+from adapter.llm import CategoryMapper
 from adapter.runs import Run
 
 log = logging.getLogger(__name__)
@@ -21,12 +22,13 @@ def run_sync(
     bank: BankClient,
     run: Run,
     workdir: Path,
+    mapper: CategoryMapper | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> str:
     """Returns the final status. `conn` is in autocommit mode."""
     started = time.monotonic()
     try:
-        status = _run(conn, bank, run, workdir, sleep)
+        status = _run(conn, bank, run, workdir, mapper, sleep)
     except BankError as error:
         status = "failed"
         runs.finish(conn, run, status, failure_code=error.code, failure_message=error.message)
@@ -43,7 +45,14 @@ def run_sync(
     return status
 
 
-def _run(conn: psycopg.Connection, bank: BankClient, run: Run, workdir: Path, sleep: Callable[[float], None]) -> str:
+def _run(
+    conn: psycopg.Connection,
+    bank: BankClient,
+    run: Run,
+    workdir: Path,
+    mapper: CategoryMapper | None,
+    sleep: Callable[[float], None],
+) -> str:
     shutil.rmtree(workdir, ignore_errors=True)
     workdir.mkdir(parents=True)
 
@@ -56,6 +65,10 @@ def _run(conn: psycopg.Connection, bank: BankClient, run: Run, workdir: Path, sl
 
     runs.update(conn, run, status="validating")
     report = core.process(run.tenant, run.loan_type, offered.version, workdir)
+    if mapper and only_unknown_categories(report):
+        codes = category_codes(run.loan_type)
+        if solved := mapper.resolve(conn, run.tenant, report["unknown_values"], codes):
+            report = core.process(run.tenant, run.loan_type, offered.version, workdir, solved)
     runs.save_report(conn, run, report)
     if report["has_errors"]:
         runs.finish(conn, run, "rejected")
@@ -90,3 +103,14 @@ def _fetch(bank: BankClient, run: Run, active: Metadata | None, workdir: Path) -
             target = workdir / f"{dataset}.ndjson"
             bank.download(run.tenant, run.loan_type, dataset, offered.version, target)
     return offered
+
+
+def only_unknown_categories(report: dict) -> bool:
+    """With any other error the version is rejected anyway, so there is no reason to send values out."""
+    return {count["code"] for count in report["counts"] if count["severity"] == "ERROR"} == {"UNKNOWN_CATEGORY"}
+
+
+def category_codes(loan_type: str) -> dict[str, set[str]]:
+    """Column -> allowed codes, from the contracts."""
+    contracts = [load_contract(loan_type, dataset) for dataset in DATASETS]
+    return {column: set(codes) for contract in contracts for column, codes in contract.categories.items()}

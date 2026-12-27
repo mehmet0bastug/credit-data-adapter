@@ -188,7 +188,7 @@ def stack(api_url, bank_url, tmp_path):
     worker = Worker(conninfo("loader"), BankClient(bank_url, BANK_KEYS), tmp_path / "work")
     with worker.connect() as conn:
         conn.execute(
-            """TRUNCATE ops.sync_runs, ops.sync_issues, ops.sync_issue_counts, warehouse.credits,
+            """TRUNCATE ops.sync_runs, ops.sync_issues, ops.sync_issue_counts, ops.category_mappings, warehouse.credits,
                         warehouse.payments, warehouse.snapshots, warehouse.profiles"""
         )
         yield Stack(bank_url, api_url, worker, conn)
