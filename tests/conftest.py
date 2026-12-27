@@ -182,6 +182,9 @@ class Stack:
 
 @pytest.fixture
 def stack(api_url, bank_url, tmp_path):
+    from django.conf import settings
+
+    settings.BANK_URL, settings.BANK_KEYS = bank_url, BANK_KEYS
     worker = Worker(conninfo("loader"), BankClient(bank_url, BANK_KEYS), tmp_path / "work")
     with worker.connect() as conn:
         conn.execute(

@@ -24,6 +24,7 @@
 | Faz 0 | Test ayarı host portunu (55432) varsaydı | Testler yerelde geçti, `make test` ile konteynerde bağlanamadı | Compose ağı için `DB_PORT` açıkça 5432 verildi |
 | Faz 1 | Eşzamanlı sync testi: 8 istek tek iş üretmeli | Test geçti ama pytest uyarısı bazı isteklerin bağlantısının koptuğunu gösterdi; test sunucusunun kuyruğu 5'ti, yani iddia edilen eşzamanlılık denenmemişti | Kuyruk büyütüldü, test artık 8 yanıtın hepsini şart koşuyor |
 | Faz 1 | README taslağında 200 MB ölçümünün tam satır sayıları | Push öncesi tarama: sayılar gerçek satır sayısının tam katıydı, özel tutulması gereken sayı bölünerek bulunabilirdi | Push'lanmadan yuvarlandı |
+| Faz 2 | Okunamayan istek gövdesi 400 döner varsayıldı | Test: sınırı belirtilmemiş multipart istek 500 döndü, çünkü Django'nun `MultiPartParserError`'ı beklenen istisna sınıfından türemiyor | İstisna açıkça 400'e eşlendi |
 
 ## 4. Doğrulama
 

@@ -5,7 +5,9 @@ import logging
 import uuid
 from dataclasses import dataclass
 
-from django.http import JsonResponse
+from django.core.exceptions import BadRequest, SuspiciousOperation
+from django.http import JsonResponse, UnreadablePostError
+from django.http.multipartparser import MultiPartParserError
 
 from adapter.contracts import DATASETS, LOAN_TYPES
 
@@ -33,6 +35,8 @@ class ErrorMiddleware:
     def process_exception(self, request, error):
         if isinstance(error, ApiError):
             return error.response()
+        if isinstance(error, BadRequest | SuspiciousOperation | UnreadablePostError | MultiPartParserError):
+            return bad_request(request)
         log.error("unhandled error path=%s type=%s", request.path, type(error).__name__, exc_info=error)
         return ApiError(500, "INTERNAL", "unexpected error").response()
 

@@ -68,3 +68,24 @@ def test_real_data_matches_the_reference(stack, tmp_path, monkeypatch, loan_type
     assert round(mean, 8) == Decimal(expected["nominal_interest_rate_avg"])
     assert round(stddev, 8) == Decimal(expected["nominal_interest_rate_stddev"])
     assert round(weighted / balance, 8) == round(Decimal(expected["wac"]), 8)
+
+
+@pytest.mark.parametrize("loan_type", ["COMMERCIAL", "RETAIL"])
+def test_portfolio_endpoint_matches_the_reference(stack, loan_type):
+    """The whole file goes to one bank, so the endpoint must return exactly the reference values."""
+    expected = json.loads(REFERENCE.read_text())[loan_type]
+    make_demo_data.RAW = ROOT / "data" / "raw"
+    stack.upload("BANK001", loan_type, *(path.read_bytes() for path in make_demo_data.raw_files(loan_type)))
+    assert stack.sync("BANK001", loan_type)["status"] == "succeeded"
+    body = stack.get("/api/portfolio", loan_type=loan_type)
+    assert body["credit_count"] == expected["credit_rows"]
+    assert body["total_balance"] == expected["sum_outstanding_principal_balance"]
+    assert Decimal(body["wac"]) == round(Decimal(expected["wac"]), 8)
+    assert body["reference_date"] == expected["reference_date"]
+    assert body["wam_days"] == expected["wam_days"]
+    profile = {c["column_name"]: c for c in stack.get("/api/profiling", loan_type=loan_type)["columns"]}
+    rate = profile["nominal_interest_rate"]
+    assert round(Decimal(rate["avg_value"]), 8) == Decimal(expected["nominal_interest_rate_avg"])
+    assert round(Decimal(rate["stddev_value"]), 8) == Decimal(expected["nominal_interest_rate_stddev"])
+    assert profile["external_rating"]["null_count"] == expected["null_external_rating"]
+    assert profile["loan_closing_date"]["null_ratio"] == 1
