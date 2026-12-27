@@ -1,0 +1,35 @@
+# AI Kullanımı
+
+## 1. Araçlar
+
+| Araç | İş |
+|---|---|
+| Claude (sohbet) | Kodlamadan önce: case'i okuma, dört CSV'yi pandas ile profilleme, partition değişimini Postgres 16'da deneme, `CLAUDE.md`'yi yazma |
+| Claude Code | Kod, testler, dokümanlar |
+
+## 2. En önemli prompt'lar
+
+1. `[KULLANICI: kodlamadan önceki sohbetten, CLAUDE.md'yi ortaya çıkaran 1–2 prompt]`
+2. Claude Code'a verilen başlangıç prompt'undan: *"Önce .gitignore'u kur ve gerçek CSV'lerin, case PDF'inin ve .env'nin
+   yok sayıldığını doğrula. Ancak ondan sonra … public GitHub reposunu oluşturup push'la. … AI_USAGE.md'ye hataları
+   olduğu anda kaydet. Çalıştırmadığın hiçbir şeye 'çalışıyor' deme."*
+
+## 3. AI'ın yanlış, eksik veya riskli önerileri
+
+| Ne zaman | Öneri | Nasıl fark edildi | Ne değişti |
+|---|---|---|---|
+| Kodlama öncesi | Tenant izolasyonu için RLS yeterli | Postgres 16 denemesi: RLS sonucu doğru filtreledi ama diğer bankaların partition'larını da kilitledi | Her sorguda açık tenant ve loan_type filtresi zorunlu oldu |
+| Faz 0 | `CLAUDE.md`: açık filtre kilit sorununu çözer | Postgres 18.7 denemesi: generic plan kullanan prepared statement, açık filtreye rağmen diğer bankanın kilidinde bekledi | API'de sunucu tarafı prepared statement kullanılmayacak |
+| Faz 0 | `CLAUDE.md`: tenant taşıyan bütün `ops` tabloları RLS altında, key çözümleme `SECURITY DEFINER` ile | Şema yazılırken: `FORCE RLS` fonksiyonun sahibine de uygulanır, tenant bilinmeden hiçbir key bulunamazdı | `ops.api_keys` RLS dışında, ama `api_user`'ın tabloda yetkisi yok; testle sabitlendi |
+| Faz 0 | Test ayarı host portunu (55432) varsaydı | Testler yerelde geçti, `make test` ile konteynerde bağlanamadı | Compose ağı için `DB_PORT` açıkça 5432 verildi |
+
+## 4. Doğrulama
+
+- `CLAUDE.md`'deki referans toplamlar, uyarı sayıları ve banka dağılımı, projeden bağımsız ikinci bir betikle (yalnızca Python
+  standart kütüphanesi, `Decimal`) gerçek CSV'lerden yeniden hesaplandı; hepsi eşit çıktı.
+- İzolasyon ve sözleşme testleri gerçek Postgres'e karşı çalışıyor.
+- `[KULLANICI: elle incelediğin yerler ve bulduğun sorunlar]`
+
+## 5. AI kullanılmayan yerler
+
+`[KULLANICI: bilinçli olarak AI kullanmadığın kısımlar ve nedeni; yoksa "yok" yaz]`
