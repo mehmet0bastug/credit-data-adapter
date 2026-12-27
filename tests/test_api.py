@@ -18,7 +18,7 @@ def test_every_route_except_healthz_needs_a_key(stack):
     from api.config.urls import urlpatterns
 
     paths = ["/" + re.sub(r"<uuid:\w+>", "00000000-0000-0000-0000-000000000000", str(p.pattern)) for p in urlpatterns]
-    assert "/healthz" in paths and len(paths) >= 4
+    assert "/healthz" in paths and len(paths) >= 8
     for path in paths:
         for method in ("GET", "POST"):
             status = stack.request(method, path, tenant=None, params=SCOPE).status_code
@@ -35,7 +35,7 @@ def test_wrong_key_is_rejected(stack):
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
 
 
-@pytest.mark.parametrize("path", ["/api/data", "/api/sync"])
+@pytest.mark.parametrize("path", ["/api/data", "/api/sync", "/api/profiling", "/api/validation", "/api/portfolio"])
 def test_scope_is_checked(stack, path):
     def status(**params):
         return stack.request("GET", path, params=params).status_code

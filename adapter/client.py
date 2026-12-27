@@ -4,6 +4,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 import httpx
 
@@ -18,6 +19,14 @@ class BankError(Exception):
         self.code = code
         self.message = message
         self.retryable = retryable
+
+
+class UploadRejected(Exception):
+    """The bank understood the upload and refused the file."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
 
 
 @dataclass(frozen=True)
@@ -65,6 +74,22 @@ class BankClient:
         except httpx.HTTPError as error:
             raise _network(error) from error
         return _verify(target, version, lines)
+
+    def upload(self, tenant: str, loan_type: str, mode: str, files: dict[str, IO[bytes]]) -> dict:
+        """mode "full" replaces both files, "update" upserts. File objects are streamed."""
+        path = f"/v1/{tenant}/{loan_type}/{'upload' if mode == 'full' else 'update'}"
+        try:
+            response = self._http.post(
+                path, files={name: (f"{name}.csv", file) for name, file in files.items()}, headers=self._headers(tenant)
+            )
+        except httpx.HTTPError as error:
+            raise _network(error) from error
+        if response.status_code in (404, 413, 422):
+            detail = response.json().get("error")
+            raise UploadRejected(detail if isinstance(detail, str) else "the bank could not read the files")
+        if response.status_code != 201:
+            _check(response)
+        return response.json()
 
     def _headers(self, tenant: str) -> dict[str, str]:
         return {"X-Bank-Key": self._keys.get(tenant, "")}

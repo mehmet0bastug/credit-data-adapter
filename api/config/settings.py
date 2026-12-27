@@ -29,6 +29,11 @@ DATABASES = {
     }
 }
 
+# Uploads always go to a temporary file on disk, whatever their size.
+FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.TemporaryFileUploadHandler"]
+BANK_URL = os.environ.get("BANK_URL", "")
+BANK_KEYS = dict(item.split(":", 1) for item in os.environ.get("BANK_KEYS", "").split(",") if item)
+
 USE_TZ = True
 TIME_ZONE = "UTC"
 
