@@ -3,8 +3,7 @@
 Üç bankanın (BANK001, BANK002, BANK003) kredi portföyünü harici bir servisten çeken, normalize eden, doğrulayan ve
 PostgreSQL'deki warehouse şemasına atomik olarak yazan çok kiracılı sistem.
 
-> **Durum: Faz 1.** Banka servisi, sync, API key auth, `/api/sync` ve `/api/data` çalışıyor. Profil, doğrulama, portföy
-> ve yükleme endpoint'leri ile arayüz sonraki PR'larda geliyor.
+> **Durum: Faz 2.** Banka servisi, sync ve bütün REST API çalışıyor. Arayüz sonraki PR'da geliyor.
 
 ## Kurulum
 
@@ -29,6 +28,50 @@ curl -H "$KEY" "localhost:8000/api/data?tenant_id=BANK001&loan_type=RETAIL&limit
 curl -H "$KEY" -X POST localhost:8000/api/sync -d '{"tenant_id": "BANK001", "loan_type": "RETAIL"}'
 curl -H "$KEY" "localhost:8000/api/sync?tenant_id=BANK001&loan_type=RETAIL"
 ```
+
+## API
+
+Her istek `X-API-Key` ister; tenant key'den gelir. Hatalar tek biçimdedir: `{"error": {"code", "message"}}`.
+
+| Endpoint | İş |
+|---|---|
+| `POST /api/sync` `{tenant_id, loan_type}` | Sync başlatır, 202 döner. Zaten süren iş varsa onu döner |
+| `GET /api/sync/{id}`, `GET /api/sync?…` | Tek işin durumu, geçmiş ve aktif sürüm |
+| `GET /api/data?…&dataset=credits\|payments&limit=&cursor=` | Satırlar; sürüm sayfalar arasında değişirse 409 |
+| `GET /api/profiling?…&dataset=` | Kolon istatistikleri ve boş oranları |
+| `GET /api/validation?…&sync_id=&severity=&code=&dataset=` | Son doğrulama raporu |
+| `GET /api/portfolio?…` | Bakiye, WAC, WAM, gecikme, rating ve aylık anapara |
+| `POST /api/upload` (multipart) | CSV'leri bankaya iletir; `mode=full\|update`, dosya başına en çok 250 MB |
+
+`…` yerine her zaman `tenant_id=` ve `loan_type=RETAIL|COMMERCIAL` gelir.
+
+### Case'in dört senaryosu, curl ile
+
+```bash
+KEY="X-API-Key: demo-api-key-001"
+Q="tenant_id=BANK001&loan_type=RETAIL"
+upload() { curl -s -H "$KEY" -F tenant_id=BANK001 -F loan_type=RETAIL \
+  -F credits=@$1/credits.csv -F payments=@$1/payments.csv localhost:8000/api/upload; echo; }
+sync() { curl -s -H "$KEY" -d '{"tenant_id":"BANK001","loan_type":"RETAIL"}' localhost:8000/api/sync > /dev/null; sleep 5; }
+version() { curl -s -H "$KEY" "localhost:8000/api/sync?$Q&limit=1"; echo; }
+
+# 1. BANK001 key'i BANK002 verisini açamaz: 403
+curl -i -H "$KEY" "localhost:8000/api/data?tenant_id=BANK002&loan_type=RETAIL"
+
+# 2. İki kredi tipi ayrı ayrı çekilir
+curl -H "$KEY" "localhost:8000/api/data?$Q&limit=1"
+curl -H "$KEY" "localhost:8000/api/data?tenant_id=BANK001&loan_type=COMMERCIAL&limit=1"
+
+# 3. 1000 kredi, sonra 2000: warehouse'da 2000 (active.credit_rows)
+python3 -m scripts.synthetic RETAIL 1000 data/s1 --seed 11 && upload data/s1 && sync && version
+python3 -m scripts.synthetic RETAIL 2000 data/s2 --seed 12 && upload data/s2 && sync && version
+
+# 4. Bozuk dosya: son iş "rejected", aktif sürüm ve 2000 kredi yerinde
+python3 -m scripts.synthetic RETAIL 500 data/s3 --seed 13 --broken && upload data/s3 && sync && version
+curl -H "$KEY" "localhost:8000/api/validation?$Q&severity=ERROR"
+```
+
+Bu komutlar BANK001'in demo verisini değiştirir. Baştan başlamak için: `docker compose down -v && docker compose up`.
 
 ## Testler
 

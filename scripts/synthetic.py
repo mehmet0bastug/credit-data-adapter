@@ -1,9 +1,16 @@
-"""Synthetic portfolios with the banks' column layout. Used for clean clones and by the tests."""
+"""Synthetic portfolios with the banks' column layout. Used for clean clones and by the tests.
 
+python3 -m scripts.synthetic RETAIL 1000 data/sample --seed 7 [--broken]
+"""
+
+from __future__ import annotations
+
+import argparse
 import csv
 import io
 import random
 from datetime import date, timedelta
+from pathlib import Path
 
 COMMERCIAL_CREDITS = """loan_account_number customer_type customer_id loan_product_type loan_status_code
 loan_status_flag days_past_due final_maturity_date total_installment_count outstanding_installment_count
@@ -103,3 +110,21 @@ def to_csv(rows: list[dict], columns: list[str] | None = None) -> bytes:
     writer.writeheader()
     writer.writerows(rows)
     return out.getvalue().encode()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("loan_type", choices=["RETAIL", "COMMERCIAL"])
+    parser.add_argument("count", type=int)
+    parser.add_argument("out_dir", type=Path)
+    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--broken", action="store_true", help="add an impossible date and an orphan payment")
+    args = parser.parse_args()
+    credits, payments = portfolio(args.loan_type, args.count, args.seed)
+    if args.broken:
+        credits[0]["loan_start_date"] = "20250230"
+        payments[-1]["loan_account_number"] = "NO-SUCH-LOAN"
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    (args.out_dir / "credits.csv").write_bytes(to_csv(credits))
+    (args.out_dir / "payments.csv").write_bytes(to_csv(payments))
+    print(f"{args.out_dir}: {len(credits)} credits, {len(payments)} payments")

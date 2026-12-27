@@ -1,6 +1,6 @@
 # Mimari
 
-Şemada yalnızca nginx + React ve CSV yükleme yolu henüz yok; sonraki fazlarda ekleniyor.
+Şemada yalnızca nginx + React henüz yok; sonraki fazda ekleniyor.
 
 ```mermaid
 flowchart LR
@@ -104,3 +104,5 @@ yalnızca hash'i tenant'a çeviren `ops.resolve_api_key` fonksiyonunu çağırab
 - Birimsiz 0–1 arası oran kesir sayılır ve `RATE_ASSUMED_FRACTION` uyarısı verir; `0.5` ile %0,5 kastedilmişse yanlış okunur.
 - Ayrıntı kaydı sürüm başına 1.000'dir; önce hatalar, sonra uyarılar, kodlar arasında sırayla paylaştırılır.
 - Aynı başlıkta iki kez geçen kolon `MISSING_COLUMN` hatasıdır; hangisinin doğru olduğu bilinemez.
+- Portföyde "bugün", verideki en son ödeme veya kredi başlangıç tarihidir. Aylık anapara, `ACTIVE` taksitlerin kalan anaparasıdır.
+- `/api/validation` varsayılan olarak doğrulamaya ulaşan son işi gösterir; `no_change` ve `failed` işlerin raporu yoktur.
