@@ -3,8 +3,6 @@
 Üç bankanın (BANK001, BANK002, BANK003) kredi portföyünü harici bir servisten çeken, normalize eden, doğrulayan ve
 PostgreSQL'deki warehouse şemasına atomik olarak yazan çok kiracılı sistem.
 
-> **Durum: Faz 2.** Banka servisi, sync ve bütün REST API çalışıyor. Arayüz sonraki PR'da geliyor.
-
 ## Kurulum
 
 Gereken tek şey Docker. `.env` dosyası şart değildir; varsayılanlar `.env.example` içindedir.
@@ -12,6 +10,9 @@ Gereken tek şey Docker. `.env` dosyası şart değildir; varsayılanlar `.env.e
 ```bash
 docker compose up --build
 ```
+
+Arayüz: **http://localhost:8080**. Aşağıdaki demo key'lerden biriyle giriş yapın; hangi bankayı göreceğinizi key belirler.
+Portlar doluysa `WEB_PORT`, `API_PORT`, `BANK_PORT` ve `DB_PORT` ile değiştirilebilir.
 
 Açılışta `seed` servisi boş bankalara örnek portföy yükler, `worker` bunları kendiliğinden çeker. `data/raw/` altında gerçek
 dosyalar yoksa veri sentetiktir.
@@ -29,6 +30,18 @@ curl -H "$KEY" -X POST localhost:8000/api/sync -d '{"tenant_id": "BANK001", "loa
 curl -H "$KEY" "localhost:8000/api/sync?tenant_id=BANK001&loan_type=RETAIL"
 ```
 
+## Arayüz
+
+| Sekme | İçerik |
+|---|---|
+| Genel bakış | Bakiye, WAC, WAM; aylık anapara, gecikme ve rating grafikleri |
+| Yükle ve senkronize et | Tam veya kısmi CSV yükleme, sync başlatma, canlı durum ve geçmiş |
+| Veri | Krediler ve ödeme planı, sunucu taraflı sayfalama |
+| Doğrulama | Koda göre hata ve uyarılar; tıklayınca satır, kolon ve ham değer |
+| Profil | Alan başına istatistikler ve boş oranı |
+
+Son sürüm reddedildiyse her sekmede "v5 reddedildi, v4 gösteriliyor" uyarısı çıkar.
+
 ## API
 
 Her istek `X-API-Key` ister; tenant key'den gelir. Hatalar tek biçimdedir: `{"error": {"code", "message"}}`.
@@ -41,6 +54,7 @@ Her istek `X-API-Key` ister; tenant key'den gelir. Hatalar tek biçimdedir: `{"e
 | `GET /api/profiling?…&dataset=` | Kolon istatistikleri ve boş oranları |
 | `GET /api/validation?…&sync_id=&severity=&code=&dataset=` | Son doğrulama raporu |
 | `GET /api/portfolio?…` | Bakiye, WAC, WAM, gecikme, rating ve aylık anapara |
+| `GET /api/me` | Key'in ait olduğu banka |
 | `POST /api/upload` (multipart) | CSV'leri bankaya iletir; `mode=full\|update`, dosya başına en çok 250 MB |
 
 `…` yerine her zaman `tenant_id=` ve `loan_type=RETAIL|COMMERCIAL` gelir.
@@ -95,7 +109,8 @@ Silicon laptopta Docker Desktop ile, tek deneme:
 | COPY, index, profil, değişim | 8,3 sn |
 | **Toplam** | **23,5 sn** |
 
-Worker sürecinin tepe belleği (`VmHWM`) 152 MB. Konteyner 512 MB sınırına disk önbelleğiyle ulaştı, OOM olmadı.
+Worker sürecinin tepe belleği (`VmHWM`) 152 MB. Konteyner 512 MB sınırına disk önbelleğiyle ulaştı, OOM olmadı. Aynı dosyalar arayüzün
+yolundan (nginx → API → banka) 4,3 saniyede yüklendi; API süreçleri en çok 73 MB kullandı.
 
 ```bash
 python3 -m scripts.make_large_csv krediler.csv odemeler.csv data/large --copies 10

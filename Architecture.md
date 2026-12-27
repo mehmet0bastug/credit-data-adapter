@@ -1,7 +1,5 @@
 # Mimari
 
-Şemada yalnızca nginx + React henüz yok; sonraki fazda ekleniyor.
-
 ```mermaid
 flowchart LR
   B[Tarayıcı] --> N[nginx + React]
@@ -89,6 +87,10 @@ Son satır yüzünden API sorgularında sunucu tarafı prepared statement kullan
 ### Kuyruk Postgres'te
 Redis veya Celery tek worker ve altı dataset için yalnızca ek servis olurdu. `ops.sync_runs` hem kuyruk hem geçmiştir.
 
+### Arayüz: React, aynı origin
+nginx derlenmiş dosyaları sunar ve `/api`'yi Django'ya iletir; CORS gerekmez. Key `sessionStorage`'dadır, URL'ye yazılmaz.
+Ham CSV değerleri React tarafından düz metin basılır; ayrıca CSP satır içi script'i engeller.
+
 ### API key çözümleme RLS dışında
 Key çözülmeden tenant bilinmez, dolayısıyla `ops.api_keys` RLS altına giremez. `api_user`'ın tabloda hiçbir yetkisi yoktur;
 yalnızca hash'i tenant'a çeviren `ops.resolve_api_key` fonksiyonunu çağırabilir.
@@ -106,3 +108,4 @@ yalnızca hash'i tenant'a çeviren `ops.resolve_api_key` fonksiyonunu çağırab
 - Aynı başlıkta iki kez geçen kolon `MISSING_COLUMN` hatasıdır; hangisinin doğru olduğu bilinemez.
 - Portföyde "bugün", verideki en son ödeme veya kredi başlangıç tarihidir. Aylık anapara, `ACTIVE` taksitlerin kalan anaparasıdır.
 - `/api/validation` varsayılan olarak doğrulamaya ulaşan son işi gösterir; `no_change` ve `failed` işlerin raporu yoktur.
+- Doğrulama mesajları arayüzde gösterildiği için Türkçedir; programların kullanacağı alan İngilizce `code`'dur.

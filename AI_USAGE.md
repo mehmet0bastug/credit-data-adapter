@@ -25,12 +25,15 @@
 | Faz 1 | Eşzamanlı sync testi: 8 istek tek iş üretmeli | Test geçti ama pytest uyarısı bazı isteklerin bağlantısının koptuğunu gösterdi; test sunucusunun kuyruğu 5'ti, yani iddia edilen eşzamanlılık denenmemişti | Kuyruk büyütüldü, test artık 8 yanıtın hepsini şart koşuyor |
 | Faz 1 | README taslağında 200 MB ölçümünün tam satır sayıları | Push öncesi tarama: sayılar gerçek satır sayısının tam katıydı, özel tutulması gereken sayı bölünerek bulunabilirdi | Push'lanmadan yuvarlandı |
 | Faz 2 | Okunamayan istek gövdesi 400 döner varsayıldı | Test: sınırı belirtilmemiş multipart istek 500 döndü, çünkü Django'nun `MultiPartParserError`'ı beklenen istisna sınıfından türemiyor | İstisna açıkça 400'e eşlendi |
+| Faz 3 | Grafiklerde kısa sayı biçimi (`notation: compact`) | Ekran görüntüsü: Türkçede bin "B" diye kısalıyor, "1,5 B" milyar gibi okunuyordu; 1.456 da 1,5'e yuvarlanmıştı | 10.000 altı tam yazılıyor, üstü "bin" ve "milyon" diye açık |
+| Faz 3 | Rust çekirdeğinin İngilizce hata mesajları | Ekran görüntüsü: Türkçe doğrulama sayfasında İngilizce açıklamalar görünüyordu | Mesajlar Türkçe, kodlar İngilizce |
 
 ## 4. Doğrulama
 
 - `CLAUDE.md`'deki referans toplamlar, uyarı sayıları ve banka dağılımı, projeden bağımsız ikinci bir betikle (yalnızca Python
   standart kütüphanesi, `Decimal`) gerçek CSV'lerden yeniden hesaplandı; hepsi eşit çıktı.
 - Gerçek CSV'ler sistemden uçtan uca geçirildi; toplamlar, uyarı sayıları ve WAC, `data/reference.json` ile birebir tuttu.
+- Arayüz gerçek Chrome'da sürüldü: giriş, yükleme, sync, sayfalama, bozuk dosya, doğrulama, profil. Ekran görüntülerine bakıldı.
 - 200 MB iddiası varsayılmadı, 512 MB sınırlı konteynerde ölçüldü.
 - İzolasyon ve sözleşme testleri gerçek Postgres'e karşı çalışıyor.
 - `[KULLANICI: elle incelediğin yerler ve bulduğun sorunlar]`
