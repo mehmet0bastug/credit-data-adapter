@@ -71,7 +71,7 @@ pub fn scan(
         let at = At { dataset, line: Some(line), column: None, raw: None };
         if cells.len() != header.columns.len() {
             issues.add(Code::RowWidthMismatch, at, || {
-                format!("row has {} fields, header has {}", cells.len(), header.columns.len())
+                format!("satırda {} alan, başlıkta {} alan var", cells.len(), header.columns.len())
             });
             continue;
         }
@@ -102,7 +102,7 @@ pub fn scan(
     writer.flush().map_err(io)?;
     if rows == 0 {
         let at = At { dataset, line: None, column: None, raw: None };
-        issues.add(Code::EmptyDataset, at, || "file has a header but no rows".to_owned());
+        issues.add(Code::EmptyDataset, at, || "dosyada başlık var ama satır yok".to_owned());
     }
     Ok(Scan { rows, usable: rows > 0 })
 }
@@ -116,13 +116,13 @@ fn map_columns(target: &Target<'_>, header: &[String], issues: &mut Issues) -> O
         let mut found = names.iter().enumerate().filter(|(_, name)| **name == column.name).map(|(i, _)| i);
         match (found.next(), found.next()) {
             (Some(position), None) => positions.push(position),
-            (None, _) => issues.add(Code::MissingColumn, at(&column.name), || "column is missing".to_owned()),
-            _ => issues.add(Code::MissingColumn, at(&column.name), || "column appears more than once".to_owned()),
+            (None, _) => issues.add(Code::MissingColumn, at(&column.name), || "kolon dosyada yok".to_owned()),
+            _ => issues.add(Code::MissingColumn, at(&column.name), || "kolon birden fazla kez geçiyor".to_owned()),
         }
     }
     for name in &names {
         if !target.contract.columns.iter().any(|column| column.name == *name) {
-            issues.add(Code::UnexpectedColumn, at(name), || "column is not in the contract, ignored".to_owned());
+            issues.add(Code::UnexpectedColumn, at(name), || "kolon sözleşmede yok, yok sayıldı".to_owned());
         }
     }
     (positions.len() == target.contract.columns.len()).then_some(positions)

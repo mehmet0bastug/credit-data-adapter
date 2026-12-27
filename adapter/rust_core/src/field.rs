@@ -37,20 +37,16 @@ pub fn normalize(column: &Column, raw: &str) -> (Value, Option<(Code, String)>) 
     let fail = |code, message: &str| (Value::Invalid, Some((code, message.to_owned())));
     let raw = raw.trim();
     if raw.is_empty() {
-        return if column.required {
-            fail(Code::RequiredEmpty, "required value is empty")
-        } else {
-            (Value::Null, None)
-        };
+        return if column.required { fail(Code::RequiredEmpty, "zorunlu değer boş") } else { (Value::Null, None) };
     }
     let mut note = None;
     let number = match column.kind {
         Kind::Text => {
             if raw.chars().any(char::is_control) {
-                return fail(Code::OutOfRange, "text contains control characters");
+                return fail(Code::OutOfRange, "metinde kontrol karakteri var");
             }
             if column.max_length.is_some_and(|max| raw.chars().count() > max) {
-                return fail(Code::OutOfRange, "text is longer than allowed");
+                return fail(Code::OutOfRange, "metin izin verilenden uzun");
             }
             return (Value::Text(raw.to_owned()), None);
         }
@@ -58,7 +54,7 @@ pub fn normalize(column: &Column, raw: &str) -> (Value, Option<(Code, String)>) 
             return match column.aliases.get(&fold(raw)) {
                 Some(code) => (Value::Text(code.clone()), None),
                 None => {
-                    let message = "value matches no known category, treated as UNKNOWN".to_owned();
+                    let message = "değer bilinen hiçbir kategoriyle eşleşmiyor, UNKNOWN sayıldı".to_owned();
                     (Value::Text("UNKNOWN".to_owned()), Some((Code::UnknownCategory, message)))
                 }
             };
@@ -66,13 +62,14 @@ pub fn normalize(column: &Column, raw: &str) -> (Value, Option<(Code, String)>) 
         Kind::Date => {
             return match parse_date(raw) {
                 Some(date) => (Value::Date(date), None),
-                None => fail(Code::InvalidDate, "not a valid YYYYMMDD, DD.MM.YYYY or YYYY-MM-DD date"),
+                None => {
+                    fail(Code::InvalidDate, "YYYYAAGG, GG.AA.YYYY veya YYYY-AA-GG biçiminde geçerli bir tarih değil")
+                }
             };
         }
         Kind::RatePercent => parse_rate(raw).map(|rate| {
             if rate.assumed_fraction {
-                note =
-                    Some((Code::RateAssumedFraction, "rate below 1 without a unit was read as a fraction".to_owned()));
+                note = Some((Code::RateAssumedFraction, "1'den küçük birimsiz oran kesir olarak okundu".to_owned()));
             }
             rate.value
         }),
@@ -80,10 +77,10 @@ pub fn normalize(column: &Column, raw: &str) -> (Value, Option<(Code, String)>) 
         Kind::Money | Kind::Fraction => parse_decimal(raw),
     };
     let Some(number) = number else {
-        return fail(Code::InvalidNumber, "not a valid number for this column");
+        return fail(Code::InvalidNumber, "bu kolon için geçerli bir sayı değil");
     };
     if column.min.is_some_and(|min| number < min) || column.max.is_some_and(|max| number > max) {
-        return fail(Code::OutOfRange, "value is outside the allowed range");
+        return fail(Code::OutOfRange, "değer izin verilen aralığın dışında");
     }
     (Value::Number(number), note)
 }
