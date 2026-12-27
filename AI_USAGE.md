@@ -25,8 +25,9 @@
 | Faz 1 | Eşzamanlı sync testi: 8 istek tek iş üretmeli | Test geçti ama pytest uyarısı bazı isteklerin bağlantısının koptuğunu gösterdi; test sunucusunun kuyruğu 5'ti, yani iddia edilen eşzamanlılık denenmemişti | Kuyruk büyütüldü, test artık 8 yanıtın hepsini şart koşuyor |
 | Faz 1 | README taslağında 200 MB ölçümünün tam satır sayıları | Push öncesi tarama: sayılar gerçek satır sayısının tam katıydı, özel tutulması gereken sayı bölünerek bulunabilirdi | Push'lanmadan yuvarlandı |
 | Faz 2 | Okunamayan istek gövdesi 400 döner varsayıldı | Test: sınırı belirtilmemiş multipart istek 500 döndü, çünkü Django'nun `MultiPartParserError`'ı beklenen istisna sınıfından türemiyor | İstisna açıkça 400'e eşlendi |
-| Faz 3 | Grafiklerde kısa sayı biçimi (`notation: compact`) | Ekran görüntüsü: Türkçede bin "B" diye kısalıyor, "1,5 B" milyar gibi okunuyordu; 1.456 da 1,5'e yuvarlanmıştı | 10.000 altı tam yazılıyor, üstü "bin" ve "milyon" diye açık |
+| Faz 3 | Grafiklerde kısa sayı biçimi (`notation: compact`) | Ekran görüntüsü: Türkçede bin "B" diye kısalıyor, "1,5 B" milyar gibi okunuyordu; üstelik ondalıklar kayboluyordu | 10.000 altı tam yazılıyor, üstü "bin" ve "milyon" diye açık |
 | Faz 3 | Rust çekirdeğinin İngilizce hata mesajları | Ekran görüntüsü: Türkçe doğrulama sayfasında İngilizce açıklamalar görünüyordu | Mesajlar Türkçe, kodlar İngilizce |
+| Faz 3 | Bu dosyaya, örnek diye ekran görüntüsünden alınan bir sayı yazıldı | AI push'tan sonra fark etti: sayı gerçek veriden hesaplanmış bir toplamdı ve public repoya girmişti | Kullanıcıya bildirildi, dosyadan silindi (git geçmişinde duruyor); push öncesi taramaya gerçek veriden gelen sayılar eklendi |
 
 ## 4. Doğrulama
 

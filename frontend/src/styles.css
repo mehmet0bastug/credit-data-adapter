@@ -398,6 +398,11 @@ th {
   font-weight: 600;
 }
 
+.wrap {
+  min-width: 260px;
+  white-space: normal;
+}
+
 .num {
   text-align: end;
   font-variant-numeric: tabular-nums;
